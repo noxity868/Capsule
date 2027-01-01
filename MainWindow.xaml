@@ -1,0 +1,1741 @@
+<Window x:Class="DynamicIsland.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:DynamicIsland.Controls"
+        Title="{DynamicResource L.S_Capsule_c81cf895fb}" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize"
+        Width="600" Height="524" Left="-2000" Top="0" AllowDrop="True" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal" FontFamily="{DynamicResource AppFontFamily}"
+        Foreground="{DynamicResource TextBrush}">
+  <Grid x:Name="Root">
+    <Grid x:Name="Pill" HorizontalAlignment="Center" VerticalAlignment="Top" Width="200" Height="36">
+      <Border x:Name="Backdrop" Background="{DynamicResource PillBrush}" BorderThickness="1" CornerRadius="18">
+        <Border.BorderBrush><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#2EFFFFFF" Offset="0"/><GradientStop Color="#0EFFFFFF" Offset="1"/></LinearGradientBrush></Border.BorderBrush>
+      </Border>
+      <Grid x:Name="Body" Background="Transparent" ClipToBounds="True">
+        <!-- pure black under the idle sun on the black theme; follows the collapsed content as it fades -->
+        <Rectangle Height="36" VerticalAlignment="Top" IsHitTestVisible="False" Fill="{DynamicResource IdleBrush}"
+                   Opacity="{Binding Opacity, ElementName=Compact}" Visibility="{Binding Visibility, ElementName=Compact}"/>
+        <c:LiveBackground x:Name="PanelLiveBg" Visibility="Collapsed" IsHitTestVisible="False"/>
+        <c:HolidayOverlay x:Name="HolidayFx" Visibility="Collapsed" IsHitTestVisible="False"/>
+        <c:Visualizer x:Name="Grass" Height="10" VerticalAlignment="Bottom" ClipToBounds="True" IsHitTestVisible="False"/>
+
+        <!-- Collapsed pill -->
+        <Grid x:Name="Compact" Height="36" VerticalAlignment="Top" Background="Transparent" Cursor="Hand">
+          <c:WeatherParticles x:Name="PillWeatherFx" Height="36" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False"/>
+          <Rectangle x:Name="SweepBand" Width="110" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0" IsHitTestVisible="False"/>
+          <Grid x:Name="SideBands" Visibility="Collapsed" IsHitTestVisible="False">
+            <Canvas HorizontalAlignment="Left" VerticalAlignment="Top">
+              <Ellipse Width="62" Height="62" Canvas.Left="-38" Canvas.Top="-13" Stroke="#305C7FA8" StrokeThickness="11"/>
+              <Ellipse Width="80" Height="80" Canvas.Left="-42" Canvas.Top="-22" Stroke="#185C7FA8" StrokeThickness="7"/>
+            </Canvas>
+            <Canvas HorizontalAlignment="Right" VerticalAlignment="Top" Width="0">
+              <Ellipse Width="62" Height="62" Canvas.Left="-24" Canvas.Top="-13" Stroke="#305C7FA8" StrokeThickness="11"/>
+              <Ellipse Width="80" Height="80" Canvas.Left="-38" Canvas.Top="-22" Stroke="#185C7FA8" StrokeThickness="7"/>
+            </Canvas>
+          </Grid>
+
+          <!-- idle: warm sun (or moon and stars) glowing in the left end, clock in the middle.
+               Hidden together for music and live activities. Gradients only; Body.Clip rounds the glow. -->
+          <Grid x:Name="CompactMain">
+            <Canvas HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+              <Ellipse x:Name="OrbGlow" Width="60" Height="60" Canvas.Left="-13" Canvas.Top="-7"/>
+              <Grid x:Name="OrbSun" Width="22" Height="22" Canvas.Left="6" Canvas.Top="12">
+                <Ellipse>
+                  <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#70C8641E" Offset="0.4"/><GradientStop Color="#2CC8581A" Offset="0.7"/><GradientStop Color="#00C8581A" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                </Ellipse>
+                <Ellipse Width="11" Height="11">
+                  <Ellipse.Fill><RadialGradientBrush GradientOrigin="0.45,0.32"><GradientStop Color="#C9A87A" Offset="0"/><GradientStop Color="#BD9460" Offset="0.28"/><GradientStop Color="#B87C3C" Offset="0.62"/><GradientStop Color="#B5682C" Offset="0.86"/><GradientStop Color="#A35322" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                </Ellipse>
+              </Grid>
+              <Grid x:Name="OrbMoon" Width="18" Height="18" Canvas.Left="8" Canvas.Top="12" Visibility="Collapsed">
+                <Path Data="M9.5,3 C6,3.3 3.3,6 3.3,9.4 C3.3,13 6.2,15.8 9.8,15.8 C12.3,15.8 14.4,14.4 15.4,12.4 C10.9,13.2 7.9,9.6 9.5,3 Z">
+                  <Path.Fill><RadialGradientBrush GradientOrigin="0.35,0.3"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#DDE2F6" Offset="0.6"/><GradientStop Color="#AEB8E0" Offset="1"/></RadialGradientBrush></Path.Fill>
+                </Path>
+              </Grid>
+              <Canvas x:Name="Stars">
+                <Ellipse Width="2" Height="2" Fill="#A0FFFFFF" Canvas.Left="28" Canvas.Top="10"/>
+                <Ellipse Width="1.5" Height="1.5" Fill="#70FFFFFF" Canvas.Left="33" Canvas.Top="24"/>
+                <Ellipse Width="1.5" Height="1.5" Fill="#60FFFFFF" Canvas.Left="9" Canvas.Top="9"/>
+              </Canvas>
+            </Canvas>
+            <StackPanel x:Name="IdleRow" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock x:Name="PillClockText" MinWidth="45" TextAlignment="Center" Panel.ZIndex="3" Text="{Binding PillClock}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="14" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+              <StackPanel x:Name="PillTimerBadge" Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center" Visibility="Collapsed"
+                          MouseEnter="OnPillTimerEnter" MouseLeave="OnPillTimerLeave" PreviewMouseLeftButtonDown="OnPillTimerBadgeClick">
+                <Grid x:Name="PillTimerRingWrap" Width="22" Height="22" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform><ScaleTransform x:Name="PillTimerRingScale" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
+                  <c:Ring x:Name="PillTimerRing" Value="{Binding TimerProgress}" Thickness="2.6" Stroke="{Binding PillTimerRingBrush}"/>
+                  <Ellipse x:Name="PillTimerDot" Width="5" Height="5" Fill="{Binding PillTimerRingBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <StackPanel x:Name="PillTimerPauseBars" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Rectangle Width="2" Height="7" RadiusX="0.8" RadiusY="0.8" Fill="#D1D5DB" Margin="0,0,2,0"/>
+                    <Rectangle Width="2" Height="7" RadiusX="0.8" RadiusY="0.8" Fill="#D1D5DB"/>
+                  </StackPanel>
+                  <Viewbox x:Name="PillTimerDoneMark" Width="11" Height="11" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                    <Canvas Width="24" Height="24"><Path Data="{StaticResource I.Check}" Style="{StaticResource Icon}" Stroke="#30D158" StrokeThickness="3"/></Canvas>
+                  </Viewbox>
+                </Grid>
+                <TextBlock x:Name="PillTimerDigits" Text="{Binding PillTimerText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="15" FontWeight="Bold"
+                           Foreground="{Binding PillTimerDigitBrush}" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel x:Name="PillTimerControls" Orientation="Horizontal" Margin="7,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                  <Button x:Name="PillTimerToggleBtn" Style="{StaticResource PillMiniButton}" ToolTip="{Binding PillTimerToggleTip}"
+                          PreviewMouseLeftButtonDown="OnPillTimerToggle" Margin="0,0,4,0">
+                    <Viewbox Width="10" Height="10"><Canvas Width="24" Height="24"><Path Data="{Binding PillTimerToggleIcon}" Style="{StaticResource Icon}" Fill="White" Stroke="White" StrokeThickness="2.4"/></Canvas></Viewbox>
+                  </Button>
+                  <Button x:Name="PillTimerStopBtn" Style="{StaticResource PillMiniButton}" Background="#38FF453A" BorderBrush="#66FF453A"
+                          ToolTip="{DynamicResource L.TimerStopTip}" PreviewMouseLeftButtonDown="OnPillTimerStop">
+                    <Rectangle Width="7" Height="7" RadiusX="1.5" RadiusY="1.5" Fill="#FF6961"/>
+                  </Button>
+                </StackPanel>
+              </StackPanel>
+            <StackPanel x:Name="DownloadBadge" Orientation="Horizontal" Background="Transparent" Margin="11,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                <Rectangle Width="1" Height="15" Fill="#33FFFFFF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <c:DownloadOrb/>
+                <TextBlock x:Name="DownloadText" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13" FontWeight="Bold" Foreground="White" MinWidth="76" Margin="7,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            <StackPanel x:Name="BambuBadge" Orientation="Horizontal" Background="Transparent" Margin="11,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                <Rectangle Width="1" Height="15" Fill="#33FFFFFF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <Viewbox Width="16" Height="16" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path x:Name="BambuBadgeIcon" Data="{StaticResource I.Cube}" Stroke="#FF9F0A" StrokeThickness="1.9" StrokeLineJoin="Round" Fill="#33FF9F0A"/></Canvas></Viewbox>
+                <TextBlock x:Name="BambuBadgeText" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13" FontWeight="Bold" Foreground="White" Margin="6,0,0,0" VerticalAlignment="Center"/>
+              </StackPanel>
+            <TextBlock x:Name="PillWeather" Style="{StaticResource Muted}" FontSize="12.5" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <StackPanel x:Name="PillNet" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+              <Rectangle Width="1" Height="15" Fill="#33FFFFFF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding PillNetText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="12" FontWeight="SemiBold" Foreground="#D6DCEB" VerticalAlignment="Center"/>
+              <Ellipse x:Name="PillNetDot" Width="6" Height="6" Fill="{Binding NetPingBrush}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+              <Ellipse x:Name="CompactMicDot" Width="7" Height="7" Fill="#FF453A" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+            </StackPanel>
+          </Grid>
+          <!-- media playing: cover, title, equalizer, divider, clock -->
+          <DockPanel x:Name="MediaPill" Margin="7,0,15,0" Visibility="Collapsed">
+            <Grid DockPanel.Dock="Left" Width="24" Height="24" VerticalAlignment="Center">
+              <Border CornerRadius="6" Background="#1FFFFFFF"/>
+              <Viewbox Width="13" Height="13">
+                <Viewbox.Style><Style TargetType="Viewbox"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Art}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Viewbox.Style>
+                <Canvas Width="24" Height="24"><Path Data="{StaticResource I.Note}" Style="{StaticResource Icon}"/></Canvas>
+              </Viewbox>
+              <Border CornerRadius="6"><Border.Background><ImageBrush ImageSource="{Binding Art}" Stretch="UniformToFill"/></Border.Background></Border>
+            </Grid>
+            <TextBlock x:Name="MediaClockText" DockPanel.Dock="Right" Text="{Binding PillClock}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+            <StackPanel x:Name="MediaTimerBadge" DockPanel.Dock="Right" Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center" Visibility="Collapsed"
+                        MouseEnter="OnPillTimerEnter" MouseLeave="OnPillTimerLeave" PreviewMouseLeftButtonDown="OnPillTimerBadgeClick">
+              <Grid Width="19" Height="19" VerticalAlignment="Center">
+                <c:Ring Value="{Binding TimerProgress}" Thickness="2.3" Stroke="{Binding PillTimerRingBrush}"/>
+                <Ellipse x:Name="MediaTimerDot" Width="4" Height="4" Fill="{Binding PillTimerRingBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <StackPanel x:Name="MediaTimerPauseBars" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                  <Rectangle Width="1.8" Height="6" RadiusX="0.7" RadiusY="0.7" Fill="#D1D5DB" Margin="0,0,1.6,0"/>
+                  <Rectangle Width="1.8" Height="6" RadiusX="0.7" RadiusY="0.7" Fill="#D1D5DB"/>
+                </StackPanel>
+              </Grid>
+              <TextBlock Text="{Binding PillTimerText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13.5" FontWeight="Bold"
+                         Foreground="{Binding PillTimerDigitBrush}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+              <StackPanel x:Name="MediaTimerControls" Orientation="Horizontal" Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                <Button Style="{StaticResource PillMiniButton}" Width="20" Height="20" ToolTip="{Binding PillTimerToggleTip}"
+                        PreviewMouseLeftButtonDown="OnPillTimerToggle" Margin="0,0,3,0">
+                  <Viewbox Width="9" Height="9"><Canvas Width="24" Height="24"><Path Data="{Binding PillTimerToggleIcon}" Style="{StaticResource Icon}" Fill="White" Stroke="White" StrokeThickness="2.4"/></Canvas></Viewbox>
+                </Button>
+                <Button Style="{StaticResource PillMiniButton}" Width="20" Height="20" Background="#38FF453A" BorderBrush="#66FF453A"
+                        ToolTip="{DynamicResource L.TimerStopTip}" PreviewMouseLeftButtonDown="OnPillTimerStop">
+                  <Rectangle Width="6" Height="6" RadiusX="1.2" RadiusY="1.2" Fill="#FF6961"/>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+            <Rectangle DockPanel.Dock="Right" Width="1" Height="14" Fill="#33FFFFFF" Margin="8,0" VerticalAlignment="Center"/>
+            <StackPanel x:Name="Equalizer" DockPanel.Dock="Right" Orientation="Horizontal" Height="16" VerticalAlignment="Center">
+              <Rectangle x:Name="Eq1" Width="3" Height="5" RadiusX="1.5" RadiusY="1.5" Margin="1,0" Fill="White"/>
+              <Rectangle x:Name="Eq2" Width="3" Height="11" RadiusX="1.5" RadiusY="1.5" Margin="1,0" Fill="White"/>
+              <Rectangle x:Name="Eq3" Width="3" Height="7" RadiusX="1.5" RadiusY="1.5" Margin="1,0" Fill="White"/>
+              <Rectangle x:Name="Eq4" Width="3" Height="9" RadiusX="1.5" RadiusY="1.5" Margin="1,0" Fill="White"/>
+            </StackPanel>
+            <Ellipse x:Name="MediaMicDot" DockPanel.Dock="Right" Width="7" Height="7" Fill="#FF453A" Margin="0,0,8,0" Visibility="Collapsed"/>
+            <StackPanel x:Name="MediaBambu" DockPanel.Dock="Right" Orientation="Horizontal" Background="Transparent" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed">
+              <Viewbox Width="15" Height="15" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path x:Name="MediaBambuIcon" Data="{StaticResource I.Cube}" Stroke="#FF9F0A" StrokeThickness="1.9" StrokeLineJoin="Round" Fill="#33FF9F0A"/></Canvas></Viewbox>
+              <TextBlock Text="{Binding Text, ElementName=BambuBadgeText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="11.5" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel x:Name="MediaDownload" DockPanel.Dock="Right" Orientation="Horizontal" Background="Transparent" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed">
+              <c:DownloadOrb/>
+              <TextBlock Text="{Binding Text, ElementName=DownloadText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="11.5" Foreground="White" Margin="5,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <TextBlock x:Name="CompactText" Text="{Binding PillText}" FontSize="13" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="10,0,12,0"/>
+          </DockPanel>
+          <StackPanel x:Name="ToastHud" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <Border x:Name="ToastBadge" Height="26" MinWidth="30" CornerRadius="8">
+              <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Viewbox x:Name="ToastGlyph" Width="17" Height="17"><Canvas Width="24" Height="24"><Path x:Name="ToastIcon" Data="{StaticResource I.Speaker}" Style="{StaticResource Icon}" StrokeThickness="2"/></Canvas></Viewbox>
+                <Viewbox x:Name="ToastHand" Width="23" Height="23" Visibility="Collapsed">
+                  <Canvas Width="24" Height="24">
+                    <Canvas>
+                      <Canvas.RenderTransform><RotateTransform Angle="-18" CenterX="12" CenterY="14"/></Canvas.RenderTransform>
+                      <Path Stroke="#FFC83D" StrokeThickness="3.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M8.6,14 V6.2 M12,13 V4.2 M15.4,13.5 V5.4 M18.6,15 V8.6"/>
+                      <Path Stroke="#FFC83D" StrokeThickness="3.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M8,18 L4.6,13"/>
+                      <Path Fill="#FFC83D" Data="M7,12.5 H20.1 V15 C20.1,19.5 17.5,22 13.6,22 C10.5,22 8.6,20.5 7,17.5 Z"/>
+                    </Canvas>
+                    <Path Stroke="#64B5FF" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1.5,6.5 C2.2,4.5 3.4,3.2 5.2,2.4 M22,17.5 C21.4,19.4 20.2,20.9 18.6,21.8"/>
+                  </Canvas>
+                </Viewbox>
+              </Grid>
+            </Border>
+            <ProgressBar x:Name="ToastBar" Style="{StaticResource Bar}" Height="6" Width="120" Margin="11,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ToastText" FontSize="14" FontWeight="Bold" Foreground="White" Margin="10,0,2,0" MaxWidth="440" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <Viewbox x:Name="ToastCopy" Width="14" Height="14" Margin="8,0,0,0" Visibility="Collapsed"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Copy}" Style="{StaticResource Icon}"/></Canvas></Viewbox>
+          </StackPanel>
+          <StackPanel x:Name="CallHud" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <Grid Width="22" Height="22">
+              <Ellipse x:Name="CallPulse" Fill="#4030D158"/>
+              <Ellipse Width="16" Height="16" Fill="#30D158"/>
+              <Viewbox Width="10" Height="10"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Phone}" Fill="White"/></Canvas></Viewbox>
+            </Grid>
+            <TextBlock x:Name="CallText" FontSize="13" FontWeight="SemiBold" Margin="9,0,0,0" MaxWidth="330" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock x:Name="CallTime" FontSize="13" Foreground="#30D158" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel x:Name="Hud" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource L.S_FPS_fce204ae55}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8E96A8" VerticalAlignment="Center" Margin="0,1,4,0"/>
+            <TextBlock Text="{Binding HudFpsText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding HudFpsBrush}" VerticalAlignment="Center"/>
+            <Rectangle Width="1" Height="13" Fill="#2AFFFFFF" Margin="10,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="HudPingLabel" Text="{DynamicResource L.Ping}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8E96A8" VerticalAlignment="Center" Margin="0,1,4,0"/>
+            <TextBlock Text="{Binding HudPingText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13" FontWeight="Bold" Foreground="{Binding HudPingBrush}" VerticalAlignment="Center"/>
+            <Rectangle Width="1" Height="13" Fill="#2AFFFFFF" Margin="10,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource L.S_GPU_a6a6318544}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8E96A8" VerticalAlignment="Center" Margin="0,1,4,0"/>
+            <TextBlock Text="{Binding HudGpuText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13" FontWeight="Bold" Foreground="#E6ECFF" VerticalAlignment="Center"/>
+            <Rectangle Width="1" Height="13" Fill="#2AFFFFFF" Margin="10,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource L.Cpu}" FontSize="10.5" FontWeight="SemiBold" Foreground="#8E96A8" VerticalAlignment="Center" Margin="0,1,4,0"/>
+            <TextBlock Text="{Binding HudCpuText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="13" FontWeight="Bold" Foreground="#E6ECFF" VerticalAlignment="Center"/>
+          </StackPanel>
+          <StackPanel x:Name="GameSummaryHud" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                      Background="Transparent" Cursor="Hand" PreviewMouseLeftButtonDown="OnGameSummaryClick">
+            <Border Width="22" Height="22" CornerRadius="6" Background="#2430D158" VerticalAlignment="Center">
+              <Grid>
+                <Viewbox x:Name="GameSummaryFallbackIcon" Width="13" Height="13">
+                  <Canvas Width="24" Height="24"><Path Data="{StaticResource I.Game}" Style="{StaticResource Icon}" Stroke="#30D158" StrokeThickness="2"/></Canvas>
+                </Viewbox>
+                <Image x:Name="GameSummaryIcon" Width="18" Height="18" Stretch="UniformToFill"/>
+              </Grid>
+            </Border>
+            <TextBlock x:Name="GameSummaryName" FontSize="12.5" FontWeight="SemiBold" Foreground="White" Margin="7,0,0,0" MaxWidth="135" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <Rectangle Width="1" Height="13" Fill="#2AFFFFFF" Margin="8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="GameSummaryTime" FontFamily="{DynamicResource MonoFontFamily}" FontSize="12.5" FontWeight="Bold" Foreground="#E6ECFF" VerticalAlignment="Center"/>
+            <Rectangle Width="1" Height="13" Fill="#2AFFFFFF" Margin="8,0" VerticalAlignment="Center"/>
+            <TextBlock Text="{DynamicResource L.S_FPS_fce204ae55}" FontSize="10" FontWeight="SemiBold" Foreground="#8E96A8" VerticalAlignment="Center" Margin="0,1,3,0"/>
+            <TextBlock x:Name="GameSummaryFps" FontFamily="{DynamicResource MonoFontFamily}" FontSize="12.5" FontWeight="Bold" Foreground="#30D158" VerticalAlignment="Center"/>
+            <Rectangle Width="1" Height="13" Fill="#2AFFFFFF" Margin="8,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="GameSummaryPingLbl" Text="{DynamicResource L.Ping}" FontSize="10" FontWeight="SemiBold" Foreground="#8E96A8" VerticalAlignment="Center" Margin="0,1,3,0"/>
+            <TextBlock x:Name="GameSummaryPing" FontFamily="{DynamicResource MonoFontFamily}" FontSize="12.5" FontWeight="Bold" Foreground="#7DD3FC" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource PillMiniButton}" Width="20" Height="20" Margin="8,0,0,0" PreviewMouseLeftButtonDown="OnGameSummaryClose" ToolTip="✕">
+              <TextBlock Text="✕" FontSize="10" Foreground="#C4CAD8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Button>
+          </StackPanel>
+          <StackPanel x:Name="HealthHud" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                      MouseEnter="OnHealthEnter" MouseLeave="OnHealthLeave">
+            <Grid Width="24" Height="24" VerticalAlignment="Center">
+              <Ellipse x:Name="HealthBadge" Fill="#33FF9F0A"/>
+              <Viewbox Width="14" Height="14">
+                <Canvas Width="24" Height="24">
+                  <Path x:Name="HealthDiskIcon" Data="M4,5 H20 A1.5,1.5 0 0 1 21.5,6.5 V11 H2.5 V6.5 A1.5,1.5 0 0 1 4,5 Z M2.5,12.5 H21.5 V17.5 A1.5,1.5 0 0 1 20,19 H4 A1.5,1.5 0 0 1 2.5,17.5 Z" Fill="#FFB340"/>
+                  <Ellipse x:Name="HealthDiskDot" Width="2.6" Height="2.6" Canvas.Left="17" Canvas.Top="14.4" Fill="#1C1C1E"/>
+                  <Path x:Name="HealthLoadIcon" Visibility="Collapsed" Data="M12,2.6 L22.4,20.6 A1,1 0 0 1 21.5,22 H2.5 A1,1 0 0 1 1.6,20.6 Z M11,9 H13 V15 H11 Z M11,16.6 H13 V18.6 H11 Z" Fill="#FF6961"/>
+                </Canvas>
+              </Viewbox>
+            </Grid>
+            <TextBlock x:Name="HealthText" FontSize="13" FontWeight="SemiBold" Foreground="White" Margin="9,0,0,0" MaxWidth="300" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <Button Style="{StaticResource {x:Type Button}}" FontSize="12" x:Name="HealthActionButton" Content="{DynamicResource L.UsbOpen}" Margin="10,0,0,0" Padding="11,3" Click="OnHealthAction"/>
+            <Button x:Name="HealthCloseButton" Content="✕" Margin="6,0,0,0" Padding="7,3" ToolTip="{DynamicResource L.S_Close_bbfa773e5a}" Click="OnHealthClose"/>
+          </StackPanel>
+          <StackPanel x:Name="ShotHud" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"
+                      MouseEnter="OnShotEnter" MouseLeave="OnShotLeave">
+            <Border Width="46" Height="28" CornerRadius="7" Background="#22FFFFFF" ClipToBounds="True">
+              <Image x:Name="ShotThumb" Stretch="UniformToFill"/>
+            </Border>
+            <Button x:Name="ShotOcrButton" Content="{DynamicResource L.S_OCR_fd470836e0}" Margin="8,0,0,0" Padding="11,3" Click="OnShotOcr"/>
+            <Button x:Name="ShotTranslateButton" Content="{DynamicResource L.S_Translate_2be17aa181}" Margin="6,0,0,0" Padding="11,3" Click="OnShotTranslate"/>
+            <Button x:Name="ShotShelfButton" Content="{DynamicResource L.S_PutOnShelf_0f4863dde2}" Margin="6,0,0,0" Padding="11,3" Click="OnShotShelf"/>
+            <Button x:Name="ShotCloseButton" Content="✕" Margin="6,0,0,0" Padding="7,3" ToolTip="{DynamicResource L.S_Close_bbfa773e5a}" Click="OnShotClose"/>
+          </StackPanel>
+          <StackPanel x:Name="UsbHud" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed" Margin="10,0">
+            <TextBlock x:Name="UsbHudLabel" Text="{DynamicResource L.S_USB_09716c4499}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" MaxWidth="140" TextTrimming="CharacterEllipsis"/>
+            <Button Content="{DynamicResource L.UsbOpen}" Margin="8,0,0,0" Padding="10,3" FontSize="11.5" Click="OnUsbHudOpen"/>
+            <Button Content="{DynamicResource L.UsbEject}" Margin="6,0,0,0" Padding="10,3" FontSize="11.5" Click="OnUsbHudEject"/>
+            <Button Content="✕" Margin="6,0,0,0" Padding="7,3" FontSize="11" Click="OnUsbHudClose"/>
+          </StackPanel>
+        </Grid>
+
+        <Canvas>
+          <Grid x:Name="Panel" Width="560" Height="444" Visibility="Hidden" IsHitTestVisible="False" Opacity="0" Background="Transparent">
+            <TabControl x:Name="Tabs" Margin="14,12,14,18" Foreground="{DynamicResource TextBrush}" Background="Transparent" BorderThickness="0" SelectionChanged="OnTabChanged">
+              <TabItem x:Name="HomeTab" BorderBrush="#32ADE6" Header="{DynamicResource L.Home}" Tag="{StaticResource I.Home}">
+<Grid>
+<DockPanel x:Name="HomeContent">
+  <Grid DockPanel.Dock="Top" Margin="2,2,2,0">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <!-- Left: Hero clock, date, clickable weather chip -->
+    <StackPanel VerticalAlignment="Center">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <TextBlock Text="{Binding Clock}" FontSize="44" FontWeight="Bold" Margin="0,-8,0,-4"/>
+        <Grid Width="34" Height="34" Margin="12,0,0,0" VerticalAlignment="Center"
+              Cursor="Hand" Background="Transparent" ToolTip="{DynamicResource L.Timer}" MouseLeftButtonUp="OnHomeRingClick">
+          <c:Ring Value="{Binding RingValue}" Thickness="3.5" Stroke="{DynamicResource AccentBrush}"/>
+          <Viewbox Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Viewbox.Style><Style TargetType="Viewbox"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding RingText}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Viewbox.Style>
+            <Canvas Width="24" Height="24"><Path Data="{StaticResource I.Timer}" Style="{StaticResource Icon}" Stroke="#A4AEBF"/></Canvas>
+          </Viewbox>
+          <TextBlock Text="{Binding RingText}" FontSize="9.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+      </StackPanel>
+      <TextBlock Text="{Binding Date}" Style="{StaticResource Muted}" FontSize="12.5" Margin="1,2,0,6"/>
+      <Border HorizontalAlignment="Left" Background="{DynamicResource CardSoftBrush}" BorderBrush="#262E42" BorderThickness="1" CornerRadius="10" Padding="9,4" Cursor="Hand"
+              ToolTip="{DynamicResource L.Weather}" MouseLeftButtonUp="OnWeatherForecastToggle">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Style.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="#1D2336"/>
+                <Setter Property="BorderBrush" Value="#3B4766"/>
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <TextBlock x:Name="HomeWeather" Foreground="#DCE3F2" FontSize="11.5" MaxWidth="170" TextTrimming="CharacterEllipsis"/>
+      </Border>
+      <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+        <Border x:Name="HomeSceneChip" Background="{DynamicResource CardSoftBrush}" BorderBrush="#262E42" BorderThickness="1" CornerRadius="9" Padding="8,3" Margin="0,0,6,0" Cursor="Hand" ToolTip="{DynamicResource L.Scenes}" MouseLeftButtonUp="OnHomeSceneChipClick">
+          <TextBlock x:Name="HomeSceneText" Text="{DynamicResource L.S_Default_86e292c085}" Foreground="#B8C4DC" FontSize="11" FontWeight="Medium"/>
+        </Border>
+        <Border x:Name="HomeTodoChip" Background="{DynamicResource CardSoftBrush}" BorderBrush="#262E42" BorderThickness="1" CornerRadius="9" Padding="8,3" Cursor="Hand" ToolTip="{DynamicResource L.Todos}" MouseLeftButtonUp="OnHomeTodoChipClick">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="6" Height="6" Fill="#34D399" VerticalAlignment="Center" Margin="0,0,5,0"/>
+            <TextBlock x:Name="HomeTodoText" Text="{DynamicResource L.Tasks}" Foreground="#B8C4DC" FontSize="11" FontWeight="Medium"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <Border x:Name="SteamPillBar" Visibility="Collapsed" Background="{DynamicResource CardSoftBrush}" BorderBrush="#2A4A7F" BorderThickness="1" CornerRadius="9" Padding="8,3" Margin="0,5,0,0">
+        <TextBlock x:Name="SteamPillText" Foreground="#7DD3FC" FontSize="11" FontWeight="SemiBold" MaxWidth="230" TextTrimming="CharacterEllipsis"/>
+      </Border>
+    </StackPanel>
+
+    <!-- Right: Compact CPU / RAM / GPU mini-rings + quiet Net / Ping / Battery chip -->
+    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
+      <Border Background="{DynamicResource CardSoftBrush}" BorderBrush="#202636" BorderThickness="1" CornerRadius="14" Padding="12,8">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding CpuLine}">
+            <Grid Width="28" Height="28">
+              <c:Ring Value="{Binding CpuFraction}" Thickness="3.4" Stroke="{DynamicResource AccentBrush}"/>
+            </Grid>
+            <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{DynamicResource L.Cpu}" Style="{StaticResource Muted}" FontSize="10"/>
+              <TextBlock Text="{Binding CpuShort}" FontSize="13.5" FontWeight="SemiBold"/>
+            </StackPanel>
+          </StackPanel>
+          <Border Width="1" Height="26" Background="#202636" Margin="12,0"/>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="{Binding RamLine}">
+            <Grid Width="28" Height="28">
+              <c:Ring Value="{Binding RamFraction}" Thickness="3.4" Stroke="#38BDF8"/>
+            </Grid>
+            <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="{DynamicResource L.Ram}" Style="{StaticResource Muted}" FontSize="10"/>
+              <TextBlock Text="{Binding RamShort}" FontSize="13.5" FontWeight="SemiBold"/>
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding GpuVisibility}">
+            <Border Width="1" Height="26" Background="#202636" Margin="12,0"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Grid Width="28" Height="28">
+                <c:Ring Value="{Binding GpuFraction}" Thickness="3.4" Stroke="#30D158"/>
+              </Grid>
+              <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource L.S_GPU_a6a6318544}" Style="{StaticResource Muted}" FontSize="10"/>
+                <TextBlock x:Name="HomeGpuLine" Text="{Binding GpuShort}" Foreground="{Binding GpuBrush}" FontSize="13.5" FontWeight="SemiBold"/>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <StackPanel x:Name="HomeNetRow" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,7,0,0">
+        <Border Background="{DynamicResource CardSoftBrush}" BorderBrush="#202636" BorderThickness="1" CornerRadius="10" Padding="9,4">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Visibility="{Binding NetVisibility}" VerticalAlignment="Center">
+              <TextBlock Text="{Binding NetDownText}" FontSize="11" FontWeight="Medium" Foreground="#8CC8FF" VerticalAlignment="Center"/>
+              <TextBlock Text="·" FontSize="11" Foreground="#4B5568" Margin="5,0" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding NetUpText}" FontSize="11" FontWeight="Medium" Foreground="#B4A9F8" VerticalAlignment="Center"/>
+              <TextBlock Text="·" FontSize="11" Foreground="#4B5568" Margin="5,0" VerticalAlignment="Center"/>
+              <Ellipse Width="6" Height="6" Fill="{Binding NetPingBrush}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+              <TextBlock Text="{Binding NetPingText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding NetPingBrush}" VerticalAlignment="Center"/>
+              <TextBlock Text="·" FontSize="11" Foreground="#4B5568" Margin="6,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <Viewbox Width="12" Height="12" VerticalAlignment="Center"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Bolt}" Fill="#FF9F43"/></Canvas></Viewbox>
+            <TextBlock Text="{Binding BatteryText}" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="3,0,0,0"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+
+  <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,9,0,0" Padding="12,7">
+    <DockPanel>
+      <Border Width="38" Height="38" CornerRadius="10" Background="#14FFFFFF" DockPanel.Dock="Left">
+        <Image Source="{Binding AppIcon}" Width="28" Height="28"/>
+      </Border>
+      <TextBlock DockPanel.Dock="Right" Text="{Binding AppSession}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/>
+      <StackPanel Margin="12,0" VerticalAlignment="Center">
+        <TextBlock Text="{Binding AppName}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Text="{Binding AppToday}" Style="{StaticResource Muted}"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+
+    <Border x:Name="BambuCard" DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="12,7" Visibility="Collapsed">
+      <DockPanel>
+        <Grid DockPanel.Dock="Left" Width="34" Height="34" VerticalAlignment="Center">
+          <Border CornerRadius="10" Background="#26FF9F0A"/>
+          <Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path x:Name="BambuCardIcon" Data="{StaticResource I.Cube}" Stroke="#FF9F0A" StrokeThickness="1.8" StrokeLineJoin="Round" Fill="#33FF9F0A"/></Canvas></Viewbox>
+        </Grid>
+        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+          <TextBlock x:Name="BambuCardPercent" FontFamily="{DynamicResource MonoFontFamily}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Right"/>
+          <TextBlock x:Name="BambuCardTemps" Style="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Right"/>
+        </StackPanel>
+        <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+          <DockPanel>
+            <TextBlock x:Name="BambuCardState" DockPanel.Dock="Right" FontSize="11" FontWeight="SemiBold" Foreground="#FF9F0A" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock x:Name="BambuCardJob" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+          <Border Height="5" CornerRadius="2.5" Background="#22FFFFFF" Margin="0,5,0,4" ClipToBounds="True">
+            <Border x:Name="BambuCardFill" CornerRadius="2.5" Background="#FF9F0A" HorizontalAlignment="Left" Width="0"/>
+          </Border>
+          <TextBlock x:Name="BambuCardInfo" Style="{StaticResource Muted}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="6,2,12,2">
+    <DockPanel>
+      <Button DockPanel.Dock="Left" x:Name="SpeakerButton" Style="{StaticResource IconButton}" ToolTip="{DynamicResource L.Speaker}" Click="OnSpeaker"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path x:Name="SpeakerIcon" Data="{StaticResource I.Speaker}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+      <Button DockPanel.Dock="Right" x:Name="HomeMixerButton" Margin="8,0,0,0" Padding="9,2" FontSize="11" Content="{DynamicResource L.S_Mixer_7f45fc57bb}" ToolTip="{DynamicResource L.S_IndividualApplicationVolume_77f9a76267}" Click="OnHomeMixer"/>
+      <TextBlock DockPanel.Dock="Right" x:Name="VolumeText" Width="38" TextAlignment="Right" FontSize="12" VerticalAlignment="Center"/>
+      <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Margin="6,0" VerticalAlignment="Center" ToolTip="{DynamicResource L.Volume}" ValueChanged="OnVolumeSlider"/>
+    </DockPanel>
+  </Border>
+  <Border Style="{StaticResource Card}" Margin="0,7,0,0" Padding="12,8" MinHeight="64">
+    <Grid>
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding NoMedia, Converter={StaticResource BoolVis}}">
+        <Viewbox Width="22" Height="22" Margin="0,0,0,5" TextElement.Foreground="#8E8E96"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Note}" Style="{StaticResource Icon}"/></Canvas></Viewbox>
+        <TextBlock Text="{DynamicResource L.NoMedia}" Style="{StaticResource Muted}" FontSize="13.5" FontWeight="Medium" HorizontalAlignment="Center"/>
+        <TextBlock Text="{DynamicResource L.NoMediaHint}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" Margin="8,3,8,0"/>
+      </StackPanel>
+      <DockPanel VerticalAlignment="Center" Visibility="{Binding HasMedia, Converter={StaticResource BoolVis}}">
+        <DockPanel DockPanel.Dock="Top">
+          <Border DockPanel.Dock="Left" Width="54" Height="54" CornerRadius="11">
+            <Border.Background><ImageBrush ImageSource="{Binding Art}" Stretch="UniformToFill"/></Border.Background>
+          </Border>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="ShuffleButton" Style="{StaticResource IconButton}" Width="26" Height="26" Click="OnShuffle" Visibility="{Binding CanShuffle, Converter={StaticResource BoolVis}}" ToolTip="{DynamicResource L.ShuffleTip}">
+              <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Shuffle}" Style="{StaticResource Icon}" StrokeThickness="2.1"/></Canvas></Viewbox>
+            </Button>
+            <Button Style="{StaticResource IconButton}" Click="OnPrevious" IsEnabled="{Binding CanPrevious}"><Viewbox Width="15" Height="15" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Prev}" Style="{StaticResource Icon}" Fill="{DynamicResource TextBrush}"/></Canvas></Viewbox></Button>
+            <Button Style="{StaticResource PlayButton}" Click="OnPlayPause"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Style="{StaticResource Icon}" Data="{Binding PlayGeometry}" Stroke="#0B0B0D" Fill="#0B0B0D" StrokeThickness="2.6"/></Canvas></Viewbox></Button>
+            <Button Style="{StaticResource IconButton}" Click="OnNext" IsEnabled="{Binding CanNext}"><Viewbox Width="15" Height="15" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Next}" Style="{StaticResource Icon}" Fill="{DynamicResource TextBrush}"/></Canvas></Viewbox></Button>
+            <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Width="26" Height="26" Click="OnRepeat" Visibility="{Binding CanRepeat, Converter={StaticResource BoolVis}}" ToolTip="{DynamicResource L.RepeatTip}">
+              <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Repeat}" Style="{StaticResource Icon}" StrokeThickness="2.1"/></Canvas></Viewbox>
+            </Button>
+          </StackPanel>
+          <StackPanel Margin="12,0" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Artist}" Style="{StaticResource Muted}"/>
+            <TextBlock Text="{Binding Source}" Foreground="{DynamicResource AccentBrush}" FontSize="11"/>
+          </StackPanel>
+        </DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="0,4,0,0" Visibility="{Binding HasTimeline, Converter={StaticResource BoolVis}}">
+          <Border x:Name="SeekArea" Background="Transparent" Padding="0,5" Cursor="Hand" ToolTip="{DynamicResource L.SeekTip}" MouseLeftButtonDown="OnSeek">
+            <ProgressBar Style="{StaticResource Bar}" Height="5" Value="{Binding Progress, Mode=OneWay}"/>
+          </Border>
+          <DockPanel Margin="0,3,0,0">
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Duration}" Style="{StaticResource Muted}" FontSize="10"/>
+            <TextBlock Text="{Binding Position}" Style="{StaticResource Muted}" FontSize="10"/>
+          </DockPanel>
+        </StackPanel>
+        <StackPanel Margin="0,6,0,0" Visibility="{Binding LyricsEnabled, Converter={StaticResource BoolVis}}">
+          <TextBlock Text="{Binding LyricPrevious}" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
+          <TextBlock Text="{Binding LyricCurrent}" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding LyricNext}" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
+        </StackPanel>
+      </DockPanel>
+    </Grid>
+  </Border>
+</DockPanel>
+</Grid>
+</TabItem>
+              <TabItem x:Name="TimerTab" BorderBrush="#FF9F0A" Header="{DynamicResource L.Timer}" Tag="{StaticResource I.Timer}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,6,0,6">
+  <Grid Width="172" Height="172" HorizontalAlignment="Center">
+    <c:Ring Value="{Binding TimerProgress}" Thickness="8" Stroke="{Binding PillTimerRingBrush}"/>
+    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+      <TextBlock Text="{Binding TimerText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="36" FontWeight="Bold" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="TimerStateBadge" FontSize="11.5" FontWeight="SemiBold" Foreground="#FF9F0A" HorizontalAlignment="Center" Margin="0,2,0,0" Visibility="Collapsed"/>
+    </StackPanel>
+  </Grid>
+  <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Center" Margin="0,14,0,0"><WrapPanel x:Name="TimerModes" HorizontalAlignment="Center"/></Border>
+  <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="12,8" HorizontalAlignment="Center">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <TextBlock Text="{DynamicResource L.Custom}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+      <Border Style="{StaticResource Field}" Padding="6,4" Width="62">
+        <TextBox x:Name="CustomMinutes" MaxLength="3" TextAlignment="Center" KeyDown="OnCustomKey"/>
+      </Border>
+      <Button Style="{StaticResource PrimaryButton}" Padding="13,5" MinHeight="28" Content="{DynamicResource L.S_OK_9ce3bd4224}" Click="OnCustomTimer" Margin="7,0,0,0"/>
+      <Rectangle Width="1" Height="18" Fill="#24FFFFFF" Margin="10,0"/>
+      <Button Padding="10,5" MinHeight="28" Content="{DynamicResource L.S_Min_a6d124cfb8}" Click="OnTimerAdd1" Margin="0,0,5,0"/>
+      <Button Padding="10,5" MinHeight="28" Content="{DynamicResource L.Chip5}" Click="OnTimerAdd5"/>
+    </StackPanel>
+  </Border>
+  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+    <Button Content="{Binding TimerButton}" Style="{StaticResource PrimaryButton}" Click="OnTimerStart" Padding="38,9" MinHeight="36"/>
+    <Button Style="{StaticResource {x:Type Button}}" Content="{DynamicResource L.Reset}" Click="OnTimerReset" Margin="10,0,0,0" Padding="24,9" MinHeight="36"/>
+  </StackPanel>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+              <TabItem x:Name="DndTab" Visibility="Collapsed" BorderBrush="#BF5AF2" Header="{DynamicResource L.Dnd}" Tag="{StaticResource I.Moon}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel VerticalAlignment="Top" Margin="0,18,0,0">
+  <Button HorizontalAlignment="Left" Padding="10,4" MinHeight="26" FontSize="11.5" Margin="0,0,0,8" Content="{DynamicResource L.BackMore}" Click="OnBackToMore"/>
+  <Border Width="92" Height="92" CornerRadius="46" Background="{DynamicResource CardBrush}" HorizontalAlignment="Center">
+    <Viewbox Width="42" Height="42" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Moon}" Style="{StaticResource Icon}"/></Canvas></Viewbox>
+  </Border>
+  <TextBlock Text="{DynamicResource L.DndTitle}" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,14,0,2"/>
+  <TextBlock Text="{Binding DndState}" Style="{StaticResource Muted}" HorizontalAlignment="Center"/>
+  <Border Style="{StaticResource SettingsCard}" Margin="0,16,0,0">
+    <StackPanel x:Name="DndOptions">
+      <CheckBox Style="{StaticResource SettingSwitch}" IsChecked="{Binding DoNotDisturb}" Content="{DynamicResource L.DndTitle}"/>
+      <Border Style="{StaticResource RowDivider}"/>
+      <CheckBox Style="{StaticResource SettingSwitch}" IsChecked="{Binding DndMuteSound}" Content="{DynamicResource L.DndMute}"/>
+    </StackPanel>
+  </Border>
+  <TextBlock Text="{DynamicResource L.DndHint}" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" Margin="8,10"/>
+  <Button Content="{DynamicResource L.DndSystem}" Click="OnOpenFocusSettings" HorizontalAlignment="Center"/>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+              <TabItem x:Name="StatsTab" BorderBrush="#30C552" Header="{DynamicResource L.Stats}" Tag="{StaticResource I.Stats}">
+<DockPanel>
+  <Border DockPanel.Dock="Top" Style="{StaticResource SegmentTrack}" HorizontalAlignment="Center" Margin="0,0,0,8">
+    <WrapPanel x:Name="StatsModeButtons" HorizontalAlignment="Center"/>
+  </Border>
+  <Grid>
+    <!-- 0: Apps today -->
+    <DockPanel x:Name="StatsAppsView">
+      <DockPanel DockPanel.Dock="Top" Margin="4,0,4,8">
+        <TextBlock DockPanel.Dock="Right" Text="{Binding StatsTotal}" FontSize="15.5" FontWeight="Bold"/>
+        <TextBlock Text="{DynamicResource L.StatsTitle}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock DockPanel.Dock="Bottom" Text="{Binding NetText}" Style="{StaticResource Muted}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Usage}">
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,6" Padding="10,7">
+              <DockPanel>
+                <Image DockPanel.Dock="Left" Source="{Binding Icon}" Width="26" Height="26"/>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <StackPanel Margin="10,0">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,0,5"/>
+                  <ProgressBar Style="{StaticResource Bar}" Value="{Binding Share, Mode=OneWay}"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 1: Recent Game Sessions -->
+    <DockPanel x:Name="StatsGamesView" Visibility="Collapsed">
+      <TextBlock x:Name="GamesEmptyText" Text="{DynamicResource L.GamesEmpty}" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Margin="24" Visibility="Collapsed"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding GameSessions}">
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,7" Padding="12,9">
+              <DockPanel>
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="9" Background="#1A30D158" VerticalAlignment="Center">
+                  <Grid>
+                    <Viewbox Width="18" Height="18">
+                      <Viewbox.Style><Style TargetType="Viewbox"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Viewbox.Style>
+                      <Canvas Width="24" Height="24"><Path Data="{StaticResource I.Game}" Style="{StaticResource Icon}" Stroke="#30D158"/></Canvas>
+                    </Viewbox>
+                    <Image Source="{Binding Icon}" Width="24" Height="24"/>
+                  </Grid>
+                </Border>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                  <Border Background="#161D2B" BorderBrush="#26324A" BorderThickness="1" CornerRadius="7" Padding="8,3" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding FpsText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="11.5" FontWeight="Bold" Foreground="#30D158"/>
+                  </Border>
+                  <Border Background="#161D2B" BorderBrush="#26324A" BorderThickness="1" CornerRadius="7" Padding="8,3">
+                    <TextBlock Text="{Binding PingText}" FontFamily="{DynamicResource MonoFontFamily}" FontSize="11.5" FontWeight="Bold" Foreground="#7DD3FC"/>
+                  </Border>
+                </StackPanel>
+                <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" TextTrimming="CharacterEllipsis"/>
+                  <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <TextBlock Text="{Binding Duration}" FontSize="11.5" FontWeight="SemiBold" Foreground="#D6DCEB"/>
+                    <TextBlock Text=" · " Style="{StaticResource Muted}" FontSize="11.5"/>
+                    <TextBlock Text="{Binding When}" Style="{StaticResource Muted}" FontSize="11.5"/>
+                  </StackPanel>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- 2: Last-Hour Telemetry Graph (60m) -->
+    <DockPanel x:Name="StatsGraphView" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Top" Margin="4,0,4,8">
+        <TextBlock x:Name="GraphHoverText" DockPanel.Dock="Right" FontFamily="{DynamicResource MonoFontFamily}" FontSize="11.5" FontWeight="SemiBold" Foreground="#E6ECFF" VerticalAlignment="Center"/>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Ellipse Width="7" Height="7" Fill="#FF9F0A" VerticalAlignment="Center" Margin="0,0,4,0"/>
+          <TextBlock x:Name="LegendGpuTemp" Text="{DynamicResource L.S_GPUC_f050dd8d9a}" FontSize="11.5" Foreground="#D6DCEB" Margin="0,0,12,0" VerticalAlignment="Center"/>
+          <Ellipse Width="7" Height="7" Fill="#30D158" VerticalAlignment="Center" Margin="0,0,4,0"/>
+          <TextBlock x:Name="LegendGpuLoad" Text="{DynamicResource L.S_GPU_11d54e3014}" FontSize="11.5" Foreground="#D6DCEB" Margin="0,0,12,0" VerticalAlignment="Center"/>
+          <Ellipse Width="7" Height="7" Fill="#38BDF8" VerticalAlignment="Center" Margin="0,0,4,0"/>
+          <TextBlock x:Name="LegendCpuLoad" Text="{DynamicResource L.S_CPU_a2ccb9ab0e}" FontSize="11.5" Foreground="#D6DCEB" VerticalAlignment="Center"/>
+        </StackPanel>
+      </DockPanel>
+      <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource L.GraphHint}" Style="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+      <Border Style="{StaticResource Card}" Padding="8,8">
+        <c:TelemetryChart x:Name="TelemetryGraph"/>
+      </Border>
+    </DockPanel>
+  </Grid>
+</DockPanel>
+</TabItem>
+              <TabItem x:Name="TasksTab" BorderBrush="#F97316" Header="{DynamicResource L.Tasks}" Tag="{StaticResource I.Pulse}">
+<DockPanel Margin="0,0,2,0">
+  <!-- Summary card -->
+  <Border DockPanel.Dock="Top" Background="{DynamicResource CardSoftBrush}" BorderBrush="#222736" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,0,0,8">
+    <DockPanel>
+      <Border DockPanel.Dock="Right" Background="#2A1A0E" BorderBrush="#7C3F12" BorderThickness="1" CornerRadius="9" Padding="9,4" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal">
+          <Ellipse Width="6" Height="6" Fill="#FB923C" VerticalAlignment="Center" Margin="0,0,6,0"/>
+          <TextBlock x:Name="TaskRustBadge" Text="{DynamicResource L.S_Rust_ac3c47cf76}" Foreground="#FDBA74" FontSize="11.5" FontWeight="SemiBold"/>
+        </StackPanel>
+      </Border>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <StackPanel Margin="0,0,18,0">
+          <TextBlock Text="{DynamicResource L.Cpu}" Style="{StaticResource Muted}" FontSize="10.5"/>
+          <TextBlock x:Name="TaskSysCpu" Text="0%" FontSize="17" FontWeight="Bold"/>
+        </StackPanel>
+        <StackPanel Margin="0,0,18,0">
+          <TextBlock Text="{DynamicResource L.Ram}" Style="{StaticResource Muted}" FontSize="10.5"/>
+          <TextBlock x:Name="TaskSysRam" Text="{DynamicResource L.S_GB_fc63a927b9}" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0"/>
+        </StackPanel>
+        <StackPanel x:Name="TaskGpuPanel" Margin="0,0,18,0" Visibility="Collapsed">
+          <TextBlock Text="{DynamicResource L.S_GPU_a6a6318544}" Style="{StaticResource Muted}" FontSize="10.5"/>
+          <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+            <TextBlock x:Name="TaskSysGpu" Text="—" FontSize="15" FontWeight="SemiBold"/>
+            <TextBlock Text=" · " FontSize="15" Foreground="#4B5568"/>
+            <TextBlock x:Name="TaskSysGpuTemp" Text="—" FontSize="15" FontWeight="SemiBold"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock x:Name="TaskLabelProcs" Text="{DynamicResource L.S_Processes_ed7308bb59}" Style="{StaticResource Muted}" FontSize="10.5"/>
+          <TextBlock x:Name="TaskSysProcs" Text="0" FontSize="15" FontWeight="SemiBold" Margin="0,2,0,0"/>
+        </StackPanel>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+
+  <!-- Search + mode (v3.5.1: sort pills removed, sorting moved to the column headers) -->
+  <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Style="{StaticResource Field}" Padding="9,4" Margin="0,0,8,0">
+      <Grid>
+        <TextBlock x:Name="TaskSearchHint" Text="{DynamicResource L.S_Search_6d7a30a931}" Style="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBox x:Name="TaskSearchBox" FontSize="12.5" VerticalContentAlignment="Center" TextChanged="OnTaskSearchChanged"/>
+      </Grid>
+    </Border>
+    <Border Grid.Column="1" Style="{StaticResource SegmentTrack}">
+      <StackPanel Orientation="Horizontal">
+        <Button x:Name="TaskModeApps" Style="{StaticResource SegmentButton}" Content="{DynamicResource L.S_Applications_76c74bd071}" Padding="10,4" Click="OnTaskMode" PreviewMouseLeftButtonDown="OnTaskModePreviewDown"/>
+        <Button x:Name="TaskModeAll" Style="{StaticResource SegmentButton}" Content="{DynamicResource L.S_All_6a72085653}" Padding="10,4" Click="OnTaskMode" PreviewMouseLeftButtonDown="OnTaskModePreviewDown"/>
+        <Button x:Name="TaskModeStartup" Style="{StaticResource SegmentButton}" Content="{DynamicResource L.StartupTab}" Padding="10,4" Click="OnTaskMode" PreviewMouseLeftButtonDown="OnTaskModePreviewDown"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+
+  <!-- Clickable column headers (Task Manager style). Same columns/padding as every row. -->
+  <Grid x:Name="TaskHeader" DockPanel.Dock="Top" Margin="11,0,16,3">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="56"/>
+      <ColumnDefinition Width="74"/>
+      <ColumnDefinition Width="60"/>
+      <ColumnDefinition Width="68"/>
+    </Grid.ColumnDefinitions>
+    <Button x:Name="TaskColApp" Grid.Column="0" Style="{StaticResource TaskHeaderButton}" Content="{DynamicResource L.S_Application_b291beb879}" HorizontalAlignment="Left" HorizontalContentAlignment="Left" Click="OnTaskHeaderSort" Tag="name"/>
+    <Button x:Name="TaskColCpu" Grid.Column="1" Style="{StaticResource TaskHeaderButton}" Content="{DynamicResource L.Cpu}" HorizontalContentAlignment="Right" Click="OnTaskHeaderSort" Tag="cpu"/>
+    <Button x:Name="TaskColRam" Grid.Column="2" Style="{StaticResource TaskHeaderButton}" Content="{DynamicResource L.Ram}" HorizontalContentAlignment="Right" Click="OnTaskHeaderSort" Tag="ram"/>
+    <Button x:Name="TaskColTime" Grid.Column="3" Style="{StaticResource TaskHeaderButton}" Content="{DynamicResource L.S_Time_6c82e6dd86}" HorizontalContentAlignment="Right" Click="OnTaskHeaderSort" Tag="time"/>
+  </Grid>
+
+  <TextBlock x:Name="TaskHintFooter" DockPanel.Dock="Bottom" Text="{DynamicResource L.S_ClickOnTheProgram_a535c96493}" Style="{StaticResource Muted}" FontSize="10.5" Margin="11,5,0,0"/>
+  <!-- Process list -->
+  <Grid>
+    <TextBlock x:Name="TaskEmptyText" Text="{DynamicResource L.S_NothingFound_fed1f5cd94}" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+    <ListBox x:Name="TaskList" Background="Transparent" Foreground="{DynamicResource TextBrush}" BorderThickness="0" Padding="0"
+             ScrollViewer.VerticalScrollBarVisibility="Visible" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+             ScrollViewer.CanContentScroll="True"
+             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+      <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+          <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+          <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+          <Setter Property="Padding" Value="0"/>
+          <Setter Property="Margin" Value="0"/>
+          <Setter Property="Background" Value="Transparent"/>
+          <Setter Property="BorderThickness" Value="0"/>
+          <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+                <ContentPresenter/>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{DynamicResource CardSoftBrush}" BorderBrush="#1F2433" BorderThickness="1" CornerRadius="10" Padding="10,5" Margin="0,0,0,4" Cursor="Hand" MouseLeftButtonUp="OnTaskRowClick" ToolTip="{Binding InspectTip}">
+              <Border.Style>
+                <Style TargetType="Border">
+                  <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter Property="Background" Value="#1A1F2E"/>
+                      <Setter Property="BorderBrush" Value="#2C3448"/>
+                    </Trigger>
+                  </Style.Triggers>
+                </Style>
+              </Border.Style>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="56"/>
+                  <ColumnDefinition Width="74"/>
+                  <ColumnDefinition Width="60"/>
+                  <ColumnDefinition Width="68"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,6,0">
+                  <Grid DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,8,0">
+                    <Border CornerRadius="9" Background="#232A3B" Visibility="{Binding IconFallbackVisibility}">
+                      <Ellipse Width="6" Height="6" Fill="#6B7A99" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <Image Source="{Binding Icon}" Width="18" Height="18" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding IconVisibility}"/>
+                  </Grid>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="190" VerticalAlignment="Center" ToolTip="{Binding NameTip}"/>
+                    <Border Background="#1D2230" CornerRadius="6" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="{Binding SubVisibility}">
+                      <TextBlock Text="{Binding SubLabel}" Foreground="#9AA4BA" FontSize="10.5"/>
+                    </Border>
+                  </StackPanel>
+                </DockPanel>
+                <TextBlock Grid.Column="1" Text="{Binding CpuText}" Foreground="{Binding CpuBrush}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="{Binding RamText}" Foreground="#CBD5E1" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="{Binding TimeText}" Foreground="{Binding TimeBrush}" ToolTip="{Binding TimeTip}" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                  <Button Style="{StaticResource DangerButton}" Content="{Binding KillLabel}" Padding="8,3" FontSize="11" MinWidth="52" Visibility="{Binding KillVisibility}" Click="OnTaskKill"/>
+                  <Border Background="#171B26" BorderBrush="#262C3D" BorderThickness="1" CornerRadius="7" Padding="7,2" MinWidth="52" Visibility="{Binding ProtectedVisibility}">
+                    <TextBlock Text="{Binding ProtectedLabel}" Foreground="#7B8499" FontSize="10.5" HorizontalAlignment="Center"/>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <!-- v3.7.0 Startup Manager list (reversible StartupApproved toggles) -->
+    <DockPanel x:Name="StartupPanel" Visibility="Collapsed" Panel.ZIndex="4" Background="{DynamicResource PillBrush}">
+      <TextBlock x:Name="StartupStatusText" DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="11" Margin="8,6,8,8" TextWrapping="Wrap"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl x:Name="StartupList" Margin="0,0,4,0">
+          <ItemsControl.ItemTemplate><DataTemplate>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,6" Padding="10,7">
+              <DockPanel>
+                <CheckBox DockPanel.Dock="Right" Style="{StaticResource SettingSwitch}" IsChecked="{Binding Enabled, Mode=OneWay}"
+                          IsEnabled="{Binding CanToggle}" ToolTip="{Binding ToggleTip}" Click="OnStartupToggle" Tag="{Binding}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                  <Border Background="#26F59E0B" BorderBrush="#66F59E0B" BorderThickness="1" CornerRadius="6" Padding="6,2" Margin="0,0,4,0" Visibility="{Binding AdminVisibility}">
+                    <TextBlock Text="{Binding AdminBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#FCD34D"/>
+                  </Border>
+                  <Border Background="#263B82F6" BorderBrush="#663B82F6" BorderThickness="1" CornerRadius="6" Padding="6,2" Margin="0,0,4,0" Visibility="{Binding SystemVisibility}">
+                    <TextBlock Text="{Binding SystemBadge}" FontSize="10" FontWeight="SemiBold" Foreground="#93C5FD"/>
+                  </Border>
+                  <Border Background="#18FFFFFF" CornerRadius="6" Padding="5,2">
+                    <TextBlock Text="{Binding ScopeLabel}" FontSize="9.5" Foreground="#9AA4BA"/>
+                  </Border>
+                </StackPanel>
+                <Grid DockPanel.Dock="Left" Width="26" Height="26" VerticalAlignment="Center">
+                  <Border CornerRadius="6" Background="#16FFFFFF"/>
+                  <Image Source="{Binding Icon}" Width="20" Height="20"/>
+                </Grid>
+                <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{Binding SubText}" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+          </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+    <!-- Inspection card (opened by clicking a row) -->
+    <Border x:Name="TaskInspectCard" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,0,6,0" Background="{DynamicResource CardSoftBrush}" BorderBrush="#33405C" BorderThickness="1" CornerRadius="14" Padding="12,9" Panel.ZIndex="5">
+      <DockPanel>
+        <DockPanel DockPanel.Dock="Top">
+          <Button DockPanel.Dock="Right" Style="{StaticResource TaskInspectButton}" Content="✕" Width="24" Height="24" Padding="0" FontSize="11" Click="OnTaskInspectClose" VerticalAlignment="Top"/>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+            <Button x:Name="TaskInspectFolderBtn" Style="{StaticResource {x:Type Button}}" Content="{DynamicResource L.S_OpenFolder_f963014162}" Padding="10,3" FontSize="11.5" Click="OnTaskInspectFolder"/>
+            <Button x:Name="TaskInspectVtBtn" Style="{StaticResource PrimaryButton}" Content="{DynamicResource L.S_VirusTotal_d38e68d0a7}" Padding="10,3" FontSize="11.5" Margin="6,0,0,0" Click="OnTaskInspectVirusTotal"/>
+          </StackPanel>
+          <Grid DockPanel.Dock="Left" Width="26" Height="26" Margin="0,0,9,0" VerticalAlignment="Center">
+            <Border CornerRadius="13" Background="#232A3B" x:Name="TaskInspectIconFallback"/>
+            <Image x:Name="TaskInspectIcon" Width="26" Height="26" RenderOptions.BitmapScalingMode="HighQuality"/>
+          </Grid>
+          <StackPanel VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock x:Name="TaskInspectName" Text="" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxWidth="170" VerticalAlignment="Center"/>
+              <TextBlock x:Name="TaskInspectExe" Text="" Style="{StaticResource Muted}" FontSize="10.5" Margin="7,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+            </StackPanel>
+            <Border x:Name="TaskInspectBadge" CornerRadius="7" Padding="7,1" Margin="0,3,0,0" HorizontalAlignment="Left" Background="#1B2A44" BorderThickness="1" BorderBrush="#3B82F6">
+              <TextBlock x:Name="TaskInspectVerdict" Text="{DynamicResource L.S_Checking_494d0f681c}" FontSize="11.5" FontWeight="SemiBold" Foreground="#93C5FD"/>
+            </Border>
+          </StackPanel>
+        </DockPanel>
+        <TextBlock x:Name="TaskInspectDesc" DockPanel.Dock="Top" Text="" FontSize="12" TextWrapping="Wrap" Margin="0,7,0,0" Foreground="#E2E8F0"/>
+        <TextBlock x:Name="TaskInspectSigner" DockPanel.Dock="Top" Text="" FontSize="11.5" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="#CBD5E1"/>
+        <TextBox x:Name="TaskInspectPath" DockPanel.Dock="Top" Text="" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="#8E95A8" FontSize="10.5" Padding="0" Margin="0,3,0,0" TextWrapping="Wrap"/>
+        <TextBlock x:Name="TaskInspectWhy" DockPanel.Dock="Top" Text="" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="#9AA4BA"/>
+      </DockPanel>
+    </Border>
+  </Grid>
+</DockPanel>
+</TabItem>
+              <TabItem x:Name="ToolsTab" Visibility="Collapsed" BorderBrush="#00BCD4" Header="{DynamicResource L.Tools}" Tag="{StaticResource I.Grid}">
+<DockPanel>
+  <Border x:Name="UsbSectionCard" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="12,8" Margin="0,6,0,0" Visibility="Collapsed">
+    <StackPanel>
+      <TextBlock Text="{DynamicResource L.S_ConnectedFlashDrivesUSB_0b5bce1f83}" FontSize="11.5" FontWeight="SemiBold" Foreground="#7DD3FC" Margin="0,0,0,2"/>
+      <StackPanel x:Name="UsbDrivesPanel"/>
+    </StackPanel>
+  </Border>
+  <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Padding="10,4" MinHeight="26" FontSize="11.5" Margin="0,0,0,8" Content="{DynamicResource L.BackMore}" Click="OnBackToMore"/>
+  <DockPanel x:Name="OcrRow" DockPanel.Dock="Top" Margin="0,0,0,4">
+    <Button Style="{StaticResource PrimaryButton}" x:Name="OcrButton" DockPanel.Dock="Left" Margin="0,0,10,6" Padding="10,5" ToolTip="{DynamicResource L.OcrTip}" Click="OnOcr">
+      <StackPanel Orientation="Horizontal"><Viewbox Width="14" Height="14" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Scan}" Style="{StaticResource Icon}"/></Canvas></Viewbox><TextBlock Text="{DynamicResource L.Ocr}"/></StackPanel>
+    </Button>
+    <Button x:Name="PickerButton" DockPanel.Dock="Right" Margin="10,0,0,6" Padding="10,5" ToolTip="{DynamicResource L.PickerTip}" Click="OnPickColor">
+      <StackPanel Orientation="Horizontal"><Viewbox Width="14" Height="14" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Dropper}" Style="{StaticResource Icon}"/></Canvas></Viewbox><TextBlock Text="{DynamicResource L.Picker}"/></StackPanel>
+    </Button>
+    <CheckBox x:Name="OcrTranslateBox" DockPanel.Dock="Left" Margin="0,0,0,6" VerticalAlignment="Center" Content="{DynamicResource L.OcrTranslate}" IsChecked="{Binding OcrTranslate}"/>
+  </DockPanel>
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+    <Viewbox HorizontalAlignment="Left" Stretch="Uniform" StretchDirection="DownOnly" Margin="0,0,0,6"><Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Left"><StackPanel x:Name="ToolButtons" Orientation="Horizontal"/></Border></Viewbox>
+  </DockPanel>
+  <Border x:Name="ColorCard" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="8,5" Margin="0,0,0,6" Visibility="Collapsed">
+    <DockPanel>
+      <Border x:Name="ColorSwatch" DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="8" BorderBrush="#40FFFFFF" BorderThickness="1"/>
+      <Button DockPanel.Dock="Right" Content="{DynamicResource L.Copy}" Click="OnCopyColor"/>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0">
+        <TextBlock x:Name="ColorHex" FontWeight="Bold" FontSize="14"/>
+        <TextBlock x:Name="ColorRgb" Style="{StaticResource Muted}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <Grid>
+    <DockPanel x:Name="MixerView" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Bottom" Margin="2,4,0,0">
+        <TextBlock x:Name="MixerEmpty" Text="{DynamicResource L.S_NoApplicationIsCurrently_9462de9954}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="MixerList"/>
+      </ScrollViewer>
+    </DockPanel>
+    <DockPanel x:Name="CalcView" Visibility="Collapsed">
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="10,4">
+        <TextBox x:Name="CalcBox" FontSize="16" Background="Transparent" BorderThickness="0" Padding="2,4"
+                 TextChanged="OnCalcChanged" KeyDown="OnCalcKey" ToolTip="{DynamicResource L.S_ExamplesOfToEUR_61f823d5f4}"/>
+      </Border>
+      <DockPanel DockPanel.Dock="Top" Margin="4,8,0,0">
+        <Button DockPanel.Dock="Right" x:Name="CalcCopyButton" Content="{DynamicResource L.Copy}" Padding="12,4" Click="OnCalcCopy"/>
+        <TextBlock x:Name="CalcResult" FontSize="28" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+      </DockPanel>
+      <TextBlock x:Name="CalcDetail" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="11" Margin="4,2,0,0" TextTrimming="CharacterEllipsis"/>
+      <TextBlock DockPanel.Dock="Top" Text="{DynamicResource L.S_History_90ccd64974}" Style="{StaticResource Muted}" FontSize="11" Margin="4,8,0,2"/>
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="CalcHistory"/>
+      </ScrollViewer>
+    </DockPanel>
+    <DockPanel x:Name="TranslateView" Visibility="Collapsed">
+      <CheckBox x:Name="AutoTranslateBox" DockPanel.Dock="Top" Margin="2,0,0,8" Content="{DynamicResource L.AutoTranslate}" IsChecked="{Binding AutoTranslate}"/>
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="10,8" Height="82">
+        <Grid>
+          <TextBlock x:Name="TranslateHint" Text="{DynamicResource L.TranslateHint}" Style="{StaticResource Muted}" Margin="3,0" IsHitTestVisible="False"/>
+          <TextBox x:Name="TranslateInput" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" MaxLength="3000" TextChanged="OnTranslateInput"/>
+        </Grid>
+      </Border>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Button DockPanel.Dock="Right" Content="{DynamicResource L.Copy}" Click="OnCopyTranslation"/>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource L.Paste}" Click="OnPasteTranslate" Margin="0,0,6,0"/>
+        <TextBlock Text="{DynamicResource L.TranslateNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Border Style="{StaticResource Card}" Margin="0,6,0,0" Padding="10,8">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <TextBox x:Name="TranslateOutput" IsReadOnly="True" TextWrapping="Wrap" VerticalContentAlignment="Top" BorderThickness="0"/>
+        </ScrollViewer>
+      </Border>
+    </DockPanel>
+    <DockPanel x:Name="CleanerView" Visibility="Collapsed">
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" CornerRadius="14" Padding="14,8" Margin="0,0,0,7" Background="#101826" BorderBrush="#22304A">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+            <TextBlock x:Name="CleanScanInfo" Text="" Style="{StaticResource Muted}" FontSize="10.5" HorizontalAlignment="Right"/>
+          </StackPanel>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="CleanTotalLabel" Text="{DynamicResource L.S_CanBeFreed_157fe10858}" Style="{StaticResource Muted}" FontSize="11"/>
+            <TextBlock x:Name="CleanTotalText" Text="…" FontSize="26" FontWeight="Bold" Margin="0,-2,0,0"/>
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,2,0,0">
+        <Button x:Name="CleanRunButton" DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="{DynamicResource L.ClearAll}" Padding="18,5" Click="OnCleanRun"/>
+        <Button x:Name="CleanRefreshButton" DockPanel.Dock="Right" Content="{DynamicResource L.S_Refresh_56e3badc4e}" Padding="14,5" Margin="0,0,8,0" Click="OnCleanRefresh"/>
+        <TextBlock x:Name="CleanStatus" Text="" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+      <StackPanel>
+        <Border Style="{StaticResource Card}" CornerRadius="13" Padding="12,7" Margin="0,0,0,6">
+          <DockPanel>
+            <CheckBox x:Name="CleanBinBox" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnCleanerChecked" Unchecked="OnCleanerChecked"/>
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+              <TextBlock x:Name="CleanBinSize" Text="—" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right"/>
+              <TextBlock x:Name="CleanBinCount" Text="" Style="{StaticResource Muted}" FontSize="10.5" HorizontalAlignment="Right"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="9" Background="#1FFF6B6B" VerticalAlignment="Center">
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Trash}" Style="{StaticResource Icon}" Stroke="#FF6B6B"/></Canvas></Viewbox>
+            </Border>
+            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="CleanBinTitle" Text="{DynamicResource L.S_RecycleBin_93777acb37}" FontWeight="SemiBold" FontSize="13"/>
+              <TextBlock x:Name="CleanBinSub" Text="{DynamicResource L.S_DeletedFilesInWindows_5444f03c29}" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" CornerRadius="13" Padding="12,7" Margin="0,0,0,6">
+          <DockPanel>
+            <CheckBox x:Name="CleanTempBox" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnCleanerChecked" Unchecked="OnCleanerChecked"/>
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+              <TextBlock x:Name="CleanTempSize" Text="—" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right"/>
+              <TextBlock x:Name="CleanTempCount" Text="" Style="{StaticResource Muted}" FontSize="10.5" HorizontalAlignment="Right"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="9" Background="#1F38BDF8" VerticalAlignment="Center">
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Trash}" Style="{StaticResource Icon}" Stroke="#38BDF8"/></Canvas></Viewbox>
+            </Border>
+            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="CleanTempTitle" Text="{DynamicResource L.S_TemporaryFiles_8e2754fc91}" FontWeight="SemiBold" FontSize="13"/>
+              <TextBlock x:Name="CleanTempSub" Text="{DynamicResource L.S_TheTEMPFolderTemporary_e74b5159de}" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+        <Border Style="{StaticResource Card}" CornerRadius="13" Padding="12,7" Margin="0,0,0,6">
+          <DockPanel>
+            <CheckBox x:Name="CleanDumpsBox" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center" Margin="10,0,0,0" Checked="OnCleanerChecked" Unchecked="OnCleanerChecked"/>
+            <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+              <TextBlock x:Name="CleanDumpsSize" Text="—" FontSize="15" FontWeight="Bold" HorizontalAlignment="Right"/>
+              <TextBlock x:Name="CleanDumpsCount" Text="" Style="{StaticResource Muted}" FontSize="10.5" HorizontalAlignment="Right"/>
+            </StackPanel>
+            <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="9" Background="#1FFBBF24" VerticalAlignment="Center">
+              <Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Trash}" Style="{StaticResource Icon}" Stroke="#FBBF24"/></Canvas></Viewbox>
+            </Border>
+            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="CleanDumpsTitle" Text="{DynamicResource L.S_ErrorDumpsAndCache_a8b2611416}" FontWeight="SemiBold" FontSize="13"/>
+              <TextBlock x:Name="CleanDumpsSub" Text="{DynamicResource L.S_WindowsCrashReportsAnd_d4d7be0de0}" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+    </DockPanel>
+    <DockPanel x:Name="ClipView">
+      <Border DockPanel.Dock="Top" Style="{StaticResource Card}" CornerRadius="11" Padding="10,4" Margin="0,0,0,6">
+        <Grid>
+          <TextBlock x:Name="ClipSearchHint" Text="{DynamicResource L.Search}" Style="{StaticResource Muted}" Margin="3,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBox x:Name="ClipSearch" TextChanged="OnClipSearch" MaxLength="100"/>
+        </Grid>
+      </Border>
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Padding="12,5" Content="{DynamicResource L.ClearAll}" Click="OnClearClips"/>
+        <TextBlock Text="{DynamicResource L.ClipNote}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid>
+        <TextBlock x:Name="ClipsEmpty" Text="{DynamicResource L.NoClips}" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding Clips}">
+            <ItemsControl.ItemTemplate><DataTemplate><Border Style="{StaticResource Card}" Padding="6,3" Margin="0,0,0,6">
+  <DockPanel>
+    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" ToolTip="{DynamicResource L.Delete}" Click="OnDeleteClip"><Viewbox Width="13" Height="13" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Trash}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" ToolTip="{DynamicResource L.PinClip}" Click="OnPinClip">
+      <Viewbox Width="13" Height="13"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Pin}" Style="{StaticResource Icon}" Fill="{Binding PinFill}"/></Canvas></Viewbox>
+    </Button>
+    <TextBlock DockPanel.Dock="Right" Text="{Binding Stamp}" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" Margin="4,0"/>
+    <Button Style="{StaticResource IconButton}" Click="OnCopyClip" ToolTip="{DynamicResource L.Copy}">
+      <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" Width="300"/></DataTemplate></Button.ContentTemplate>
+      <Button.Content><Binding Path="Preview"/></Button.Content>
+    </Button>
+  </DockPanel>
+</Border></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+    <DockPanel x:Name="ShelfView" Visibility="Collapsed">
+      <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+        <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Padding="12,5" Content="{DynamicResource L.ClearAll}" Click="OnClearShelf"/>
+        <TextBlock Text="{DynamicResource L.ShelfHint}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+      </DockPanel>
+      <Grid>
+        <Rectangle Stroke="#33FFFFFF" StrokeThickness="1.5" StrokeDashArray="4 3" RadiusX="16" RadiusY="16"/>
+        <TextBlock x:Name="ShelfEmpty" Text="{DynamicResource L.DropHere}" Style="{StaticResource Muted}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="6">
+          <ItemsControl ItemsSource="{Binding Shelf}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate>
+              <Border Style="{StaticResource Card}" Width="108" Height="98" Margin="3" Padding="4" Cursor="Hand" ToolTip="{Binding Path}"
+                      PreviewMouseLeftButtonDown="OnShelfDown" PreviewMouseMove="OnShelfMove" MouseLeftButtonUp="OnShelfUp">
+                <Grid>
+                  <StackPanel VerticalAlignment="Center" Margin="0,8,0,0">
+                    <Image Source="{Binding Icon}" Width="32" Height="32"/>
+                    <TextBlock Text="{Binding Name}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,6,0,0"/>
+                  </StackPanel>
+                  <Button Style="{StaticResource IconButton}" Padding="3" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip="{DynamicResource L.CopyPath}" Click="OnCopyPath"><Viewbox Width="11" Height="11" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Copy}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+                  <Button Style="{StaticResource IconButton}" Padding="3" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="{DynamicResource L.Remove}" Click="OnRemoveShelf"><Viewbox Width="10" Height="10" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Close}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+                </Grid>
+              </Border>
+            </DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Grid>
+    </DockPanel>
+  </Grid>
+</DockPanel>
+</TabItem>
+              <TabItem x:Name="StylesTab" Visibility="Collapsed" BorderBrush="#FF6FAE" Header="{DynamicResource L.Styles}" Tag="{StaticResource I.Palette}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+  <StackPanel x:Name="StylesPanel" Margin="0,0,8,4">
+    <DockPanel Margin="0,0,0,8">
+      <Button DockPanel.Dock="Left" Content="{DynamicResource L.BackToMore}" Padding="10,4" FontSize="11.5" Click="OnBackToMore"/>
+      <TextBlock Text="{DynamicResource L.Styles}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+    </DockPanel>
+    <TextBlock Text="{DynamicResource L.Theme}" Style="{StaticResource Muted}" Margin="0,0,0,6"/>
+    <Border Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="ThemeButtons"/></Border>
+    <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.CoverAccentSetting}" IsChecked="{Binding CoverAccent}" Margin="0,8,0,4"/>
+    <TextBlock Text="{DynamicResource L.Accent}" Style="{StaticResource Muted}" Margin="0,4,0,6"/>
+    <Border Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="AccentButtons"/></Border>
+    <DockPanel Margin="0,4,0,0">
+      <Border DockPanel.Dock="Right" Style="{StaticResource Card}" Padding="8,3" Width="96" Margin="10,0,0,0">
+        <TextBox x:Name="AccentHex" MaxLength="7" ToolTip="{DynamicResource L.S_RRGGBB_7f4f41c8c3}" TextChanged="OnAccentHex"/>
+      </Border>
+      <Grid>
+        <Border Height="4" CornerRadius="2" VerticalAlignment="Center">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+              <GradientStop Color="#FF0000" Offset="0"/><GradientStop Color="#FFFF00" Offset="0.167"/><GradientStop Color="#00FF00" Offset="0.333"/>
+              <GradientStop Color="#00FFFF" Offset="0.5"/><GradientStop Color="#0000FF" Offset="0.667"/><GradientStop Color="#FF00FF" Offset="0.833"/><GradientStop Color="#FF0000" Offset="1"/>
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+        <Slider x:Name="HueSlider" Maximum="359" ValueChanged="OnHue">
+          <Slider.Template>
+            <ControlTemplate TargetType="Slider">
+              <Grid Height="22">
+                <Track x:Name="PART_Track">
+                  <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderPage}"/></Track.DecreaseRepeatButton>
+                  <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Style="{StaticResource SliderPage}"/></Track.IncreaseRepeatButton>
+                  <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Width="14" Height="14" Fill="{DynamicResource AccentBrush}" Stroke="White" StrokeThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+                </Track>
+              </Grid>
+            </ControlTemplate>
+          </Slider.Template>
+        </Slider>
+      </Grid>
+    </DockPanel>
+    <TextBlock Text="{DynamicResource L.Visualizer}" Style="{StaticResource Muted}" Margin="0,10,0,6"/>
+    <Border Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="VisualizerButtons"/></Border>
+    <TextBlock Text="{DynamicResource L.FontLabel}" Style="{StaticResource Muted}" Margin="0,10,0,6"/>
+    <Border Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="FontButtons"/></Border>
+    <TextBlock Text="{DynamicResource L.LiveBgLabel}" Style="{StaticResource Muted}" Margin="0,10,0,6"/>
+    <Border Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="LiveBgButtons"/></Border>
+    <CheckBox Margin="0,10,0,0" Content="{DynamicResource L.GlassSetting}" IsChecked="{Binding GlassPanel}"/>
+    <TextBlock Text="{DynamicResource L.HolidayLabel}" Style="{StaticResource Muted}" Margin="0,10,0,6"/>
+    <Border Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="HolidayButtons"/></Border>
+    <CheckBox Margin="0,10,0,0" Content="{DynamicResource L.Lyrics}" IsChecked="{Binding Lyrics}"/>
+    <CheckBox Margin="0,10,0,0" Content="{DynamicResource L.LyricsPill}" IsChecked="{Binding LyricsOnPill}"/>
+  </StackPanel>
+</ScrollViewer>
+</TabItem>
+              <TabItem x:Name="VpnTab" Visibility="Collapsed" BorderBrush="#10B981" Header="{DynamicResource L.S_VPN_33b7378d2e}" Tag="{StaticResource I.Shield}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,0,8,4">
+  <Button HorizontalAlignment="Left" Padding="10,4" MinHeight="26" FontSize="11.5" Margin="0,0,0,8" Content="{DynamicResource L.BackToMore}" Click="OnBackToMore"/>
+  <Border Style="{StaticResource Card}" Padding="18,16">
+    <DockPanel>
+      <Grid DockPanel.Dock="Left" Width="76" Height="76" VerticalAlignment="Center">
+        <Ellipse x:Name="VpnHeroGlow" Fill="#3010B981"/>
+        <Ellipse Width="58" Height="58" Fill="#1A10B981"/>
+        <Viewbox Width="34" Height="34"><Canvas Width="24" Height="24"><Path x:Name="VpnHeroShield" Data="{StaticResource I.Shield}" Fill="#10B981"/></Canvas></Viewbox>
+      </Grid>
+      <Button Style="{StaticResource SuccessButton}" x:Name="VpnToggleButton" DockPanel.Dock="Right" VerticalAlignment="Center" Padding="16,9" FontWeight="SemiBold" Click="OnVpnToggle" Content="{DynamicResource L.VpnTurnOff}"/>
+      <StackPanel Margin="18,0,12,0" VerticalAlignment="Center">
+        <TextBlock x:Name="VpnStatusText" FontSize="22" FontWeight="Bold" Text="{DynamicResource L.VpnChecking}"/>
+        <TextBlock x:Name="VpnWhereText" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="VpnMessage" Foreground="#FFB340" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <DockPanel Margin="0,10,0,0">
+    <Button DockPanel.Dock="Left" Padding="14,7" Click="OnVpnRefresh">
+      <StackPanel Orientation="Horizontal"><TextBlock Text="↻" FontSize="15" Margin="0,-2,7,0"/><TextBlock Text="{DynamicResource L.VpnRefresh}"/></StackPanel>
+    </Button>
+    <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center" Content="{DynamicResource L.VpnNotify}" IsChecked="{Binding VpnIndicator}"/>
+  </DockPanel>
+  <TextBlock Text="{DynamicResource L.VpnNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="6,12,6,0"/>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+              <TabItem x:Name="WeatherTab" BorderBrush="#5AC8FA" Header="{DynamicResource L.Weather}" Tag="{StaticResource I.Cloud}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,2,0,4">
+  <Border x:Name="WeatherCityPrompt" Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,10">
+    <StackPanel>
+      <TextBlock Text="{DynamicResource L.SetYourCity}" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,8"/>
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="{DynamicResource L.SaveCity}" Click="OnWeatherCitySave" Margin="8,0,0,0" Padding="14,5"/>
+        <Border Style="{StaticResource Field}"><TextBox x:Name="WeatherCityInput" MaxLength="60" KeyDown="OnWeatherCityKey" VerticalContentAlignment="Center"/></Border>
+      </DockPanel>
+    </StackPanel>
+  </Border>
+  <Border Style="{StaticResource Card}" Padding="16,12">
+    <DockPanel>
+      <TextBlock x:Name="WeatherNowGlyph" DockPanel.Dock="Left" FontSize="40" VerticalAlignment="Center" Margin="0,0,14,0" Text="☁"/>
+      <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" HorizontalAlignment="Right">
+        <TextBlock x:Name="WeatherNowCity" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+        <TextBlock x:Name="WeatherNowDesc" Style="{StaticResource Muted}" FontSize="12.5" HorizontalAlignment="Right" Margin="0,3,0,0"/>
+      </StackPanel>
+      <TextBlock x:Name="WeatherNowTemp" FontSize="40" FontWeight="Bold" VerticalAlignment="Center" FontFamily="{DynamicResource WeatherFontFamily}"/>
+    </DockPanel>
+  </Border>
+  <TextBlock x:Name="WeatherEmptyText" Style="{StaticResource Muted}" FontSize="13" Margin="4,14,4,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+  <TextBlock Text="{DynamicResource L.ForecastTitle}" FontWeight="SemiBold" FontSize="13" Margin="4,12,0,7"/>
+  <ScrollViewer x:Name="WeatherHourlyScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" HorizontalAlignment="Left" Width="504" ClipToBounds="True" PanningMode="HorizontalOnly" PreviewMouseWheel="OnWeatherHourlyWheel">
+    <StackPanel x:Name="ForecastHourlyRow" Orientation="Horizontal"/>
+  </ScrollViewer>
+  <Border x:Name="ForecastTomorrowCard" Style="{StaticResource Card}" Padding="12,9" Margin="0,10,0,0">
+    <DockPanel>
+      <TextBlock x:Name="ForecastTomorrowTemps" DockPanel.Dock="Right" FontFamily="{DynamicResource MonoFontFamily}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+      <StackPanel>
+        <TextBlock x:Name="ForecastTomorrowTitle" Text="{DynamicResource L.Tomorrow}" FontWeight="SemiBold" FontSize="13"/>
+        <TextBlock x:Name="ForecastTomorrowDesc" Style="{StaticResource Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+              
+              <TabItem x:Name="TodosTab" Visibility="Collapsed" BorderBrush="#34D399" Header="{DynamicResource L.Todos}" Tag="{StaticResource I.Grid}">
+<DockPanel Margin="0,0,4,2">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+    <Button DockPanel.Dock="Left" Content="{DynamicResource L.BackToMore}" Padding="10,4" FontSize="11.5" Click="OnBackToMore"/>
+    <Button DockPanel.Dock="Right" Content="{DynamicResource L.TodoClearDone}" Padding="10,4" FontSize="11.5" Click="OnTodoClearDone"/>
+    <TextBlock Text="{DynamicResource L.Todos}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+  </DockPanel>
+  <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,10">
+    <DockPanel>
+      <c:SproutView x:Name="TodoSprout" DockPanel.Dock="Left" Width="56" Height="56" Margin="0,0,14,0"/>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="TodoStatsText" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+        <DockPanel Margin="0,8,0,0">
+          <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="{DynamicResource L.TodoAdd}" Padding="12,5" FontSize="12" Margin="8,0,0,0" Click="OnTodoAddClick"/>
+          <Border Style="{StaticResource Field}" Padding="9,4">
+            <TextBox x:Name="TodoInputBox" FontSize="12.5" VerticalContentAlignment="Center" KeyDown="OnTodoKeyDown"/>
+          </Border>
+        </DockPanel>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <Grid>
+    <TextBlock x:Name="TodoEmptyText" Text="{DynamicResource L.S_TheListIsEmpty_ea31f2d697}" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <ItemsControl x:Name="TodoList">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" BorderThickness="1" CornerRadius="11" Padding="10,7" Margin="0,0,0,6">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="✕" Padding="7,2" FontSize="11" Click="OnTodoDelete" Tag="{Binding}"/>
+                <CheckBox IsChecked="{Binding Done, Mode=TwoWay}" Click="OnTodoToggle" VerticalAlignment="Center" Margin="0,0,8,0">
+                  <TextBlock Text="{Binding Text}" FontSize="13" TextWrapping="Wrap"/>
+                </CheckBox>
+              </DockPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</DockPanel>
+</TabItem>
+
+              <TabItem x:Name="ScenesTab" Visibility="Collapsed" BorderBrush="#60A5FA" Header="{DynamicResource L.Scenes}" Tag="{StaticResource I.Grid}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,0,6,6">
+  <DockPanel Margin="0,0,0,10">
+    <Button DockPanel.Dock="Left" Content="{DynamicResource L.BackToMore}" Padding="10,4" FontSize="11.5" Click="OnBackToMore"/>
+    <TextBlock Text="{DynamicResource L.Scenes}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+  </DockPanel>
+  <UniformGrid x:Name="SceneCardsPanel" Columns="2">
+    <Button x:Name="SceneNormalBtn" Tag="normal" Margin="0,0,6,8" Padding="14,12" HorizontalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnScenePick">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource L.SceneNormal}" FontSize="13.5" FontWeight="SemiBold"/>
+        <TextBlock Text="{DynamicResource L.S_StandardModeWithoutRestrictions_cf12a1755f}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="SceneStudyBtn" Tag="study" Margin="6,0,0,8" Padding="14,12" HorizontalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnScenePick">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource L.SceneStudy}" FontSize="13.5" FontWeight="SemiBold"/>
+        <TextBlock Text="{DynamicResource L.S_DNDQuietModeAnd_223528918e}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="SceneGameBtn" Tag="game" Margin="0,0,6,8" Padding="14,12" HorizontalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnScenePick">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource L.SceneGame}" FontSize="13.5" FontWeight="SemiBold"/>
+        <TextBlock Text="{DynamicResource L.S_GamingHUDFPSPing_e0b33b1b42}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="SceneCinemaBtn" Tag="cinema" Margin="6,0,0,8" Padding="14,12" HorizontalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnScenePick">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource L.SceneCinema}" FontSize="13.5" FontWeight="SemiBold"/>
+        <TextBlock Text="{DynamicResource L.S_HideInFullscreenDND_fb7e76b12e}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="SceneNightBtn" Tag="night" Margin="0,0,6,0" Padding="14,12" HorizontalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnScenePick">
+      <StackPanel>
+        <TextBlock Text="{DynamicResource L.SceneNight}" FontSize="13.5" FontWeight="SemiBold"/>
+        <TextBlock Text="{DynamicResource L.S_SoftMutedTransparencyFor_8f3338dcc4}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+    </Button>
+  </UniformGrid>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+
+              <TabItem x:Name="PhoneTab" Visibility="Collapsed" BorderBrush="#38BDF8" Header="{DynamicResource L.PhoneLink}" Tag="{StaticResource I.Grid}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,0,6,6">
+  <DockPanel Margin="0,0,0,10">
+    <Button DockPanel.Dock="Left" Content="{DynamicResource L.BackToMore}" Padding="10,4" FontSize="11.5" Click="OnBackToMore"/>
+    <TextBlock Text="{DynamicResource L.PhoneLink}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+  </DockPanel>
+  <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
+    <StackPanel>
+      <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.PhoneLinkEnable}" IsChecked="{Binding PhoneLinkEnabled}"/>
+      <TextBlock x:Name="PhoneStateBadge" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,6,0,0"/>
+    </StackPanel>
+  </Border>
+  <Border Style="{StaticResource Card}" Padding="14,12" Margin="0,0,0,8">
+    <DockPanel>
+      <Button DockPanel.Dock="Right" Content="{DynamicResource L.PhoneNewCode}" Padding="11,6" FontSize="12" VerticalAlignment="Center" Click="OnPhoneNewCode"/>
+      <StackPanel>
+        <TextBlock Text="{DynamicResource L.S_LocalNetworkAddressOpen_6f30775008}" Style="{StaticResource Muted}" FontSize="11"/>
+        <TextBox x:Name="PhoneUrlText" IsReadOnly="True" BorderThickness="0" Background="Transparent" Foreground="#7DD3FC" FontSize="14" FontWeight="SemiBold" Padding="0" Margin="0,2,0,6"/>
+        <TextBlock Text="{DynamicResource L.S_ConnectionCodeDigits_901ae0b2b4}" Style="{StaticResource Muted}" FontSize="11"/>
+        <TextBlock x:Name="PhoneCodeText" Text="— — —" FontSize="24" FontWeight="Bold" Margin="0,2,0,0"/>
+      </StackPanel>
+    </DockPanel>
+  </Border>
+  <Border Style="{StaticResource Card}" Padding="14,10" Margin="0,0,0,8">
+    <StackPanel>
+      <TextBlock x:Name="PhoneBatteryText" FontSize="12.5" FontWeight="Medium"/>
+      <TextBlock x:Name="PhoneLastFileText" Text="{DynamicResource L.S_FilesFromYourPhone_96b6d6d678}" Style="{StaticResource Muted}" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap"/>
+    </StackPanel>
+  </Border>
+  <Border Style="{StaticResource Card}" Padding="14,10">
+    <StackPanel>
+      <TextBlock x:Name="PhoneFwText" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap"/>
+      <TextBox x:Name="PhoneFwCmdBox" IsReadOnly="True" Visibility="Collapsed" Background="#0D1017" Foreground="#CBD5E1" BorderBrush="#262E42" BorderThickness="1" FontSize="10.5" Padding="6,4" Margin="0,6,0,0" TextWrapping="Wrap"/>
+      <Button x:Name="PhoneCopyFwBtn" Visibility="Collapsed" HorizontalAlignment="Left" Content="{DynamicResource L.PhoneCopyCmd}" Padding="10,4" FontSize="11.5" Margin="0,6,0,0" Click="OnPhoneCopyFwCmd"/>
+    </StackPanel>
+  </Border>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+<TabItem x:Name="MoreTab" BorderBrush="#8E8E93" Header="{DynamicResource L.More}" Tag="{StaticResource I.More}">
+<ScrollViewer VerticalScrollBarVisibility="Auto">
+<StackPanel Margin="0,4,0,6">
+  <UniformGrid Columns="2">
+    <Button Margin="0,0,6,10" Padding="16,14" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" x:Name="MoreDndTile" AutomationProperties.Name="{DynamicResource L.Dnd}" Click="OnMoreTile" Tag="DndTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="34" Height="34" CornerRadius="10" Background="#1FBF5AF2">
+            <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Moon}" Style="{StaticResource Icon}" Stroke="#BF5AF2"/></Canvas></Viewbox>
+          </Border>
+          <TextBlock Text="{DynamicResource L.Dnd}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MoreDndDesc}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button Margin="6,0,0,10" Padding="16,14" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" x:Name="MoreToolsTile" AutomationProperties.Name="{DynamicResource L.S_ClipboardAndShelf_11a42f92a5}" Click="OnMoreTile" Tag="ToolsTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="34" Height="34" CornerRadius="10" Background="#1F00BCD4">
+            <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Grid}" Style="{StaticResource Icon}" Stroke="#00BCD4"/></Canvas></Viewbox>
+          </Border>
+          <TextBlock Text="{DynamicResource L.Tools}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MoreToolsDesc}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button Margin="0,0,6,0" Padding="16,14" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" x:Name="MoreStylesTile" AutomationProperties.Name="{DynamicResource L.Styles}" Click="OnMoreTile" Tag="StylesTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="34" Height="34" CornerRadius="10" Background="#1FFF6FAE">
+            <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Palette}" Style="{StaticResource Icon}" Stroke="#FF6FAE"/></Canvas></Viewbox>
+          </Border>
+          <TextBlock Text="{DynamicResource L.Styles}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MoreStylesDesc}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button Margin="6,0,0,0" Padding="16,14" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" x:Name="MoreVpnTile" Visibility="Collapsed" AutomationProperties.Name="{DynamicResource L.S_VPN_33b7378d2e}" Click="OnMoreTile" Tag="VpnTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="34" Height="34" CornerRadius="10" Background="#1F10B981">
+            <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Shield}" Style="{StaticResource Icon}" Stroke="#10B981"/></Canvas></Viewbox>
+          </Border>
+          <TextBlock Text="{DynamicResource L.S_VPN_33b7378d2e}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="11,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MoreVpnDesc}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="MoreTodosTile" AutomationProperties.Name="{DynamicResource L.Tasks}" Margin="0,10,6,0" Padding="16,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnMoreTile" Tag="TodosTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="32" Height="32" CornerRadius="10" Background="#1F34D399">
+            <Ellipse Width="12" Height="12" Fill="#34D399"/>
+          </Border>
+          <TextBlock Text="{DynamicResource L.Todos}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MoreTodosDesc}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="MoreScenesTile" AutomationProperties.Name="{DynamicResource L.Scenes}" Margin="6,10,0,0" Padding="16,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnMoreTile" Tag="ScenesTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="32" Height="32" CornerRadius="10" Background="#1F60A5FA">
+            <Ellipse Width="12" Height="12" Fill="#60A5FA"/>
+          </Border>
+          <TextBlock Text="{DynamicResource L.Scenes}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MoreScenesDesc}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+      </StackPanel>
+    </Button>
+    <Button x:Name="MorePhoneTile" AutomationProperties.Name="{DynamicResource L.S_Phone_77064d5265}" Margin="0,10,6,0" Padding="16,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Background="{DynamicResource CardSoftBrush}" BorderBrush="#22283A" Click="OnMoreTile" Tag="PhoneTab">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="32" Height="32" CornerRadius="10" Background="#1F38BDF8">
+            <Ellipse Width="12" Height="12" Fill="#38BDF8"/>
+          </Border>
+          <TextBlock Text="{DynamicResource L.PhoneLink}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+        <TextBlock Text="{DynamicResource L.MorePhoneDesc}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0"/>
+      </StackPanel>
+    </Button>
+  </UniformGrid>
+</StackPanel>
+</ScrollViewer>
+</TabItem>
+              <TabItem x:Name="SettingsTab" BorderBrush="#8E8E93" Header="{DynamicResource L.Settings}" Tag="{StaticResource I.Sliders}">
+<DockPanel>
+  <StackPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+    <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Left">
+      <WrapPanel x:Name="SettingsNavButtons"/>
+    </Border>
+    <Border Style="{StaticResource Field}" Padding="11,5" Margin="0,7,0,0" CornerRadius="11">
+      <Grid>
+        <TextBlock x:Name="SettingsSearchHint" Text="{DynamicResource L.SettingsSearchHint}" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBox x:Name="SettingsSearchBox" FontSize="12.5" VerticalContentAlignment="Center" TextChanged="OnSettingsSearch"/>
+      </Grid>
+    </Border>
+  </StackPanel>
+  <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto">
+    <StackPanel x:Name="SettingsPanel" Margin="0,0,6,10">
+
+      <!-- Section 0: General -->
+      <StackPanel x:Name="SettingsSecGeneral">
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
+              <Ellipse Width="8" Height="8" Fill="#8E8E93" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock Text="{DynamicResource L.Settings}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource L.SetDescDisplay}" Style="{StaticResource Muted}" FontSize="11.5" Margin="2,-4,0,10"/>
+            <Grid Margin="2,0,2,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="130"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="30"/><RowDefinition Height="30"/></Grid.RowDefinitions>
+              <TextBlock Text="{DynamicResource L.Opacity}" VerticalAlignment="Center"/>
+              <Slider Grid.Column="1" Minimum="0.5" Maximum="1" Value="{Binding Opacity}" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="1" Text="{DynamicResource L.Scale}" VerticalAlignment="Center"/>
+              <Slider x:Name="ScaleSlider" Grid.Row="1" Grid.Column="1" Minimum="0.8" Maximum="1.4" TickFrequency="0.05" IsSnapToTickEnabled="True" PreviewMouseLeftButtonUp="OnScaleReleased" VerticalAlignment="Center"/>
+              <TextBlock Grid.Row="2" Text="{DynamicResource L.TopOffset}" VerticalAlignment="Center"/>
+              <Slider Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="120" Value="{Binding TopOffset}" VerticalAlignment="Center"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
+              <Ellipse Width="8" Height="8" Fill="#4C8DFF" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock Text="{DynamicResource L.SetSecGeneral}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <DockPanel Margin="2,-4,0,10"><Button DockPanel.Dock="Right" Padding="10,3" MinHeight="24" FontSize="11" Content="{DynamicResource L.OpenStylesBtn}" Click="OnMoreTile" Tag="StylesTab"/><TextBlock Text="{DynamicResource L.SetDescGeneral}" Style="{StaticResource Muted}" FontSize="11.5" VerticalAlignment="Center"/></DockPanel>
+            <DockPanel Margin="2,0,0,8">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.Monitor}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Right"><WrapPanel x:Name="MonitorButtons"/></Border>
+            </DockPanel>
+            <DockPanel Margin="2,0,0,8">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.PosLabel}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Right"><WrapPanel x:Name="PositionButtons"/></Border>
+            </DockPanel>
+            <DockPanel Margin="2,0,0,8">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.Language}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <WrapPanel x:Name="LanguageButtons" HorizontalAlignment="Right" MaxWidth="400"/>
+            </DockPanel>
+            <DockPanel Margin="2,0,0,8">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.VpnScriptLabel}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource Field}"><TextBox x:Name="VpnScriptBox" MaxLength="260" VerticalContentAlignment="Center" LostFocus="OnVpnScriptDone" KeyDown="OnVpnScriptKey" ToolTip="{DynamicResource L.VpnScriptTip}"/></Border>
+            </DockPanel>
+            <Border Style="{StaticResource RowDivider}" Margin="0,4,0,4"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.HideFs}" IsChecked="{Binding HideInFullscreen}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.Autostart}" IsChecked="{Binding Autostart}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.Hover}" IsChecked="{Binding ExpandOnHover}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.ClipOn}" IsChecked="{Binding ClipboardHistory}"/>
+          </StackPanel>
+        </Border>
+
+        <!-- v3.7.0 Economy Mode -->
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <DockPanel>
+              <Border DockPanel.Dock="Right" Style="{StaticResource SegmentTrack}"><WrapPanel x:Name="EconomyButtons"/></Border>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{DynamicResource L.EconomyLabel}" FontWeight="SemiBold" FontSize="13"/>
+                <TextBlock x:Name="EconomyStatusText" Style="{StaticResource Muted}" FontSize="11" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- v3.7.0 Custom Hotkeys (Ctrl+Alt+Z reserved for VPN) -->
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <DockPanel Margin="2,0,0,8">
+              <Button DockPanel.Dock="Right" Content="{DynamicResource L.HkReset}" Padding="10,4" MinHeight="26" FontSize="11" Click="OnHotkeysReset"/>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Ellipse Width="8" Height="8" Fill="#38BDF8" VerticalAlignment="Center" Margin="0,1,8,0"/>
+                <TextBlock Text="{DynamicResource L.HotkeysTitle}" Style="{StaticResource SettingsHeader}"/>
+              </StackPanel>
+            </DockPanel>
+            <StackPanel x:Name="HotkeysRows"/>
+            <TextBlock x:Name="HotkeyMessage" FontSize="11" Foreground="#FF9F0A" TextWrapping="Wrap" Margin="2,6,0,0" Visibility="Collapsed"/>
+          </StackPanel>
+        </Border>
+
+        <!-- v3.7.0 Privacy-Safe Settings Export / Import -->
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,8">
+              <Ellipse Width="8" Height="8" Fill="#30D158" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock Text="{DynamicResource L.TransferTitle}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,6">
+              <Button Style="{StaticResource PrimaryButton}" Content="{DynamicResource L.ExportBtn}" Click="OnExportSettings" Margin="0,0,8,0"/>
+              <Button Content="{DynamicResource L.ImportBtn}" Click="OnImportSettings"/>
+              <TextBlock x:Name="TransferStatusText" Style="{StaticResource Muted}" FontSize="11.5" VerticalAlignment="Center" Margin="10,0,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <TextBlock Text="{DynamicResource L.TransferPrivacyNote}" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,2,0,0"/>
+          </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource SettingsCard}" Margin="0,0,0,4">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource DangerButton}" Content="{DynamicResource L.Exit}" VerticalAlignment="Center" Click="OnExit"/>
+            <TextBlock Text="{DynamicResource L.Hotkeys}" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" VerticalAlignment="Center" Margin="2,0,14,0"/>
+          </DockPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Section 1: Live activities & Game HUD -->
+      <StackPanel x:Name="SettingsSecLive" Visibility="Collapsed">
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
+              <Ellipse Width="8" Height="8" Fill="#BF5AF2" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock Text="{DynamicResource L.SetSecLive}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.AutoGame}" IsChecked="{Binding AutoGameMode}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.HudCorner}" IsChecked="{Binding HudCorner}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.GameSummarySetting}" IsChecked="{Binding GameSummaryEnabled}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.GreetingOn}" IsChecked="{Binding Greeting}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LiveCopy}" IsChecked="{Binding LiveCopy}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LiveLayout}" IsChecked="{Binding LiveLayout}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LiveDownloads}" IsChecked="{Binding LiveDownloads}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.AutoTranslate}" IsChecked="{Binding AutoTranslate}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LiveCalls}" IsChecked="{Binding LiveCalls}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LiveUsb}" IsChecked="{Binding LiveUsb}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.SettingSteam}" IsChecked="{Binding LiveSteamDownloads}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.SettingMessenger}" IsChecked="{Binding LiveMessengerNotifications}"/>
+            <StackPanel Margin="2,6,0,4">
+              <TextBlock x:Name="NotifStatusText" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
+              <StackPanel Orientation="Horizontal">
+                <Button x:Name="GrantNotifBtn" Content="{DynamicResource L.GrantNotifBtn}" Padding="11,5" FontSize="11.5" Click="OnGrantNotifAccess"/>
+                <Button x:Name="OpenNotifSettingsBtn" Content="{DynamicResource L.OpenNotifSettings}" Padding="11,5" FontSize="11.5" Margin="8,0,0,0" Visibility="Collapsed" Click="OnOpenNotifSettings"/>
+              </StackPanel>
+            </StackPanel>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.SettingShowScenes}" IsChecked="{Binding ShowScenes}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.SettingShowTodos}" IsChecked="{Binding ShowTodos}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.SettingHoliday}" IsChecked="{Binding HolidayEffects}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.HolidayExtrasSetting}" IsChecked="{Binding HolidayExtras}"/>
+            <DockPanel Margin="2,6,0,2">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.BirthdayLabel}" VerticalAlignment="Center" Margin="0,0,10,0" FontSize="12"/>
+              <Border Style="{StaticResource Field}" Width="92" HorizontalAlignment="Right">
+                <TextBox x:Name="BirthdayBox" MaxLength="5" VerticalContentAlignment="Center" ToolTip="{DynamicResource L.S_DDMM_e38bf140ac}" LostFocus="OnBirthdayLostFocus"/>
+              </Border>
+            </DockPanel>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LivePower}" IsChecked="{Binding LivePower}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.WeatherOn}" IsChecked="{Binding Weather}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.WeatherPill}" IsChecked="{Binding WeatherOnPill}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.LiveWeatherPillSetting}" IsChecked="{Binding LiveWeatherPill}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.RainWarnSetting}" IsChecked="{Binding RainWarning}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.CoverAccentSetting}" IsChecked="{Binding CoverAccent}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <DockPanel Margin="2,6,0,2">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.City}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource Field}" MinWidth="220" HorizontalAlignment="Left">
+                <TextBox x:Name="CityBox" MaxLength="60" VerticalContentAlignment="Center" LostFocus="OnCityDone" KeyDown="OnCityKey"/>
+              </Border>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Section 2: Tools -->
+      <StackPanel x:Name="SettingsSecTools" Visibility="Collapsed">
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
+              <Ellipse Width="8" Height="8" Fill="#00BCD4" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock Text="{DynamicResource L.SetSecTools}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <CheckBox x:Name="TaskSettingsCheck" Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_ShowTaskManager_6c6953d407}" IsChecked="{Binding ShowTaskManager}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.StartupSetting}" IsChecked="{Binding ShowStartupManager}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.SearchSetting}" IsChecked="{Binding SearchEnabled}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_VolumeMixerByApplication_50395c272b}" IsChecked="{Binding ShowAppMixer}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_CalculatorAndConverter_cb842239cb}" IsChecked="{Binding ShowCalculator}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_SmartCleanup_566eb84193}" IsChecked="{Binding ShowCleaner}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_ShowGPUTemperatureAnd_8ae119987f}" IsChecked="{Binding ShowGpuStats}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.GraphSetting}" IsChecked="{Binding ShowTelemetryGraph}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_InternetSpeedAndPing_2214e8d477}" IsChecked="{Binding ShowNetMonitor}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_InternetSpeedAndPing_db13c2e315}" IsChecked="{Binding ShowNetInPill}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <DockPanel Margin="2,4,0,6">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.S_DefaultCurrency_916540eeaa}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Right"><WrapPanel x:Name="CalcCurrencyButtons"/></Border>
+            </DockPanel>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" Content="{DynamicResource L.S_SmartMenuAfterScreenshot_bd4e540937}" IsChecked="{Binding SmartScreenshotMenu}"/>
+            <DockPanel Margin="2,4,0,2">
+              <TextBlock DockPanel.Dock="Left" Text="{DynamicResource L.S_ShowMenu_f591d386b7}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Right"><WrapPanel x:Name="ShotDurationButtons"/></Border>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Section 3: Bambu Lab 3D Printer -->
+      <StackPanel x:Name="SettingsSecPrinter" Visibility="Collapsed">
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
+              <Ellipse Width="8" Height="8" Fill="#00AE42" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock x:Name="BambuSettingsTitle" Text="{DynamicResource L.S_BambuLabDPrinter_55492136ae}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <CheckBox Style="{StaticResource SettingSwitch}" x:Name="BambuEnabledBox" Content="{DynamicResource L.S_BambuLabDPrinter_e2f1b45bc6}" IsChecked="{Binding BambuEnabled}"/>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" x:Name="BambuPillBox" Content="{DynamicResource L.S_PrintProgressInThe_6562d07804}" IsChecked="{Binding BambuPillBadge}"/>
+            <Border Style="{StaticResource RowDivider}" Margin="0,4,0,8"/>
+            <Grid Margin="2,0,2,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="168"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition Height="38"/><RowDefinition Height="38"/></Grid.RowDefinitions>
+              <TextBlock x:Name="BambuIpLabel" Text="{DynamicResource L.S_PrinterIPAddress_3df4eb83f0}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+              <Border Grid.Column="1" Style="{StaticResource Field}" Margin="0,2">
+                <TextBox x:Name="BambuIpBox" MaxLength="45" VerticalContentAlignment="Center" TextChanged="OnBambuField"/>
+              </Border>
+              <TextBlock x:Name="BambuSerialLabel" Grid.Row="1" Text="{DynamicResource L.S_SerialNumber_a5349d62e6}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+              <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource Field}" Margin="0,2">
+                <TextBox x:Name="BambuSerialBox" MaxLength="32" VerticalContentAlignment="Center" TextChanged="OnBambuField"/>
+              </Border>
+              <TextBlock x:Name="BambuCodeLabel" Grid.Row="2" Text="{DynamicResource L.S_AccessCode_06228eb082}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+              <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource Field}" Margin="0,2">
+                <PasswordBox x:Name="BambuCodeBox" MaxLength="32" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0" Foreground="White" CaretBrush="White" PasswordChanged="OnBambuCode"/>
+              </Border>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Margin="2,10,0,0">
+              <Button x:Name="BambuSaveButton" Style="{StaticResource PrimaryButton}" Content="{DynamicResource L.SaveCity}" Click="OnBambuSave" Margin="0,0,8,0"/>
+              <Button x:Name="BambuTestButton" Content="{DynamicResource L.S_CheckConnection_14caeff073}" Click="OnBambuTest"/>
+              <TextBlock x:Name="BambuTestResult" Style="{StaticResource Muted}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <TextBlock x:Name="BambuUnsaved" FontSize="11" Foreground="#FF9F0A" Margin="2,6,0,0" Visibility="Collapsed" Text="{DynamicResource L.S_ThereAreUnsavedChanges_1d7881fa74}"/>
+            <TextBlock x:Name="BambuHint" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0" Text="{DynamicResource L.S_IPAndAccessCode_204cf39f8f}"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Section 4: Disk & Load Health -->
+      <StackPanel x:Name="SettingsSecHealth" Visibility="Collapsed">
+        <Border Style="{StaticResource SettingsCard}">
+          <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="2,0,0,10">
+              <Ellipse Width="8" Height="8" Fill="#FF9F0A" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock x:Name="HealthSettingsTitle" Text="{DynamicResource L.S_DiskAndLoadControl_ff8fd6d27f}" Style="{StaticResource SettingsHeader}"/>
+            </StackPanel>
+            <CheckBox Style="{StaticResource SettingSwitch}" x:Name="DiskAlertBox" Content="{DynamicResource L.S_WarnAboutLowDisk_fa245983b0}" IsChecked="{Binding DiskAlertEnabled}"/>
+            <DockPanel Margin="2,2,0,6">
+              <TextBlock x:Name="DiskThresholdLabel" DockPanel.Dock="Left" Text="{DynamicResource L.S_FreeSpaceThreshold_bcce1c3c45}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Right"><WrapPanel x:Name="DiskThresholdButtons"/></Border>
+            </DockPanel>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" x:Name="LoadAlertBox" Content="{DynamicResource L.S_WarnAboutHighCPU_ea71eb280a}" IsChecked="{Binding LoadAlertEnabled}"/>
+            <DockPanel Margin="2,2,0,6">
+              <TextBlock x:Name="LoadThresholdLabel" DockPanel.Dock="Left" Text="{DynamicResource L.S_LoadThreshold_b662c3d7cc}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+              <Border Style="{StaticResource SegmentTrack}" HorizontalAlignment="Right"><WrapPanel x:Name="LoadThresholdButtons"/></Border>
+            </DockPanel>
+            <Border Style="{StaticResource RowDivider}"/>
+            <CheckBox Style="{StaticResource SettingSwitch}" x:Name="HealthQuietBox" Content="{DynamicResource L.S_DoNotDisturbDuring_805f0539c0}" IsChecked="{Binding HealthQuietInGames}"/>
+            <TextBlock x:Name="HealthHint" Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,8,0,0" Text="{DynamicResource L.S_WindowsSystemProcessesAre_ce65576028}"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+    </StackPanel>
+  </ScrollViewer>
+</DockPanel>
+</TabItem>
+            </TabControl>
+            <Border x:Name="QuickActionsBar" Background="#14FFFFFF" CornerRadius="16" Padding="3" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,9,0" Panel.ZIndex="5">
+            <StackPanel Orientation="Horizontal">
+              <Button x:Name="SearchButton" Style="{StaticResource IconButton}" Width="25" Height="30" MinHeight="0" Padding="0" Margin="0" ClipToBounds="True" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" c:Lift.Scale="1" ToolTip="{DynamicResource L.SearchTip}" Click="OnSearchOpen"><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Search}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+              <Button x:Name="PinButton" Style="{StaticResource IconButton}" Width="25" Height="30" MinHeight="0" Padding="0" Margin="0" ClipToBounds="True" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" c:Lift.Scale="1" ToolTip="{DynamicResource L.Pin}" Click="OnPin"><Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Pin}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+              <Button x:Name="MicButton" Style="{StaticResource IconButton}" Width="25" Height="30" MinHeight="0" Padding="0" Margin="0" ClipToBounds="True" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" c:Lift.Scale="1" ToolTip="{DynamicResource L.Mic}" Click="OnMic"><Viewbox Width="15" Height="15" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Mic}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+              <Button x:Name="SnipButton" Style="{StaticResource IconButton}" Width="25" Height="30" MinHeight="0" Padding="0" Margin="0" ClipToBounds="True" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" c:Lift.Scale="1" ToolTip="{DynamicResource L.Snip}" Click="OnSnip"><Viewbox Width="15" Height="15" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Crop}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+              <Button x:Name="CollapseButton" Style="{StaticResource IconButton}" Width="25" Height="30" MinHeight="0" Padding="0" Margin="0" ClipToBounds="True" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" c:Lift.Scale="1" ToolTip="{DynamicResource L.Collapse}" Click="OnCollapse"><Viewbox Width="15" Height="15" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Minus}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+              <Button x:Name="CloseButton" Style="{StaticResource IconButton}" Width="25" Height="30" MinHeight="0" Padding="0" Margin="0" ClipToBounds="True" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" c:Lift.Scale="1" ToolTip="{DynamicResource L.Close}" Click="OnClose"><Button.Resources><SolidColorBrush x:Key="HoverBrush" Color="#66FF453A"/></Button.Resources><Viewbox Width="15" Height="15" ><Canvas Width="24" Height="24"><Path Data="{StaticResource I.Close}" Style="{StaticResource Icon}"/></Canvas></Viewbox></Button>
+            </StackPanel>
+            </Border>
+            <!-- v3.7.0 Quick Search Overlay -->
+            <Border x:Name="SearchOverlay" Visibility="Collapsed" Background="#FF0D1017" BorderBrush="#38435E" BorderThickness="1" CornerRadius="18" Margin="14,52,14,22" Padding="14,12" Panel.ZIndex="20">
+              <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                  <Button DockPanel.Dock="Right" Style="{StaticResource TaskInspectButton}" Content="✕" Width="28" Height="28" Padding="0" FontSize="11" Click="OnSearchClose" Margin="8,0,0,0"/>
+                  <Border Style="{StaticResource Field}" Padding="10,7">
+                    <Grid>
+                      <TextBlock x:Name="SearchPlaceholder" Text="{DynamicResource L.SearchHint}" Style="{StaticResource Muted}" FontSize="12.5" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                      <TextBox x:Name="SearchInput" FontSize="13.5" VerticalContentAlignment="Center" TextChanged="OnSearchTextChanged" PreviewKeyDown="OnSearchKeyDown"/>
+                    </Grid>
+                  </Border>
+                </DockPanel>
+                <TextBlock x:Name="SearchStatusLine" DockPanel.Dock="Bottom" Style="{StaticResource Muted}" FontSize="11" Margin="2,6,0,0"/>
+                <ListBox x:Name="SearchResultsList" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         MouseDoubleClick="OnSearchItemActivate" PreviewKeyDown="OnSearchKeyDown">
+                  <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                      <Setter Property="Padding" Value="0"/>
+                      <Setter Property="Margin" Value="0,0,0,4"/>
+                      <Setter Property="Template">
+                        <Setter.Value>
+                          <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="B" Background="#141824" BorderBrush="#242B3E" BorderThickness="1" CornerRadius="10" Padding="10,7" Cursor="Hand">
+                              <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#1E2538"/><Setter TargetName="B" Property="BorderBrush" Value="#3E4B6E"/></Trigger>
+                              <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="#243554"/><Setter TargetName="B" Property="BorderBrush" Value="#4C8DFF"/></Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Setter.Value>
+                      </Setter>
+                    </Style>
+                  </ListBox.ItemContainerStyle>
+                  <ListBox.ItemTemplate><DataTemplate>
+                    <DockPanel>
+                      <Border DockPanel.Dock="Right" Background="#1FFFFFFF" CornerRadius="6" Padding="7,2" VerticalAlignment="Center" Margin="8,0,0,0">
+                        <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold" Foreground="#C4D0E8"/>
+                      </Border>
+                      <Grid DockPanel.Dock="Left" Width="26" Height="26" VerticalAlignment="Center">
+                        <Border CornerRadius="6" Background="#18FFFFFF"/>
+                        <Image Source="{Binding Icon}" Width="20" Height="20"/>
+                      </Grid>
+                      <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13" Foreground="#F2F5FF" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Muted}" FontSize="10.5" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+              </DockPanel>
+            </Border>
+            <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
+          </Grid>
+        </Canvas>
+      </Grid>
+    </Grid>
+  </Grid>
+</Window>

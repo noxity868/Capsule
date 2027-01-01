@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Capsule</AssemblyName>
+    <RootNamespace>DynamicIsland</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <Version>3.8.0</Version>
+    <Product>Capsule</Product>
+    <AssemblyTitle>Capsule</AssemblyTitle>
+    <Title>Capsule</Title>
+    <Company>Capsule contributors</Company>
+    <SatelliteResourceLanguages>es;pt-BR;fr;de;it;tr;pl;ja;ko;zh-Hans;ru</SatelliteResourceLanguages>
+    <NeutralLanguage>en-US</NeutralLanguage>
+    <Copyright>Copyright (c) 2027 Capsule contributors</Copyright>
+    <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/_/Capsule</PathMap>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DefineConstants Condition="'$(Smoke)' == 'true'">$(DefineConstants);SMOKE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Fonts\*.ttf"/>
+    <Using Include="System.IO"/>
+    </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Core\Localization\*.json" LogicalName="Capsule.Localization.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Native\di_taskmon.dll" LogicalName="Capsule.Native.di_taskmon.dll" />
+  </ItemGroup>
+</Project>
